@@ -245,11 +245,23 @@ function showNotification(text) {
     if (window.showNotification) {
         window.showNotification(text);
     } else {
-        const promptEl = document.getElementById('interactionPrompt');
-        if (promptEl) {
-            promptEl.innerText = text;
-            promptEl.style.display = 'block';
-            setTimeout(() => { promptEl.style.display = 'none'; }, 3000);
+        // Фолбэк: стек тостов (новая система уведомлений, v3)
+        const area = document.getElementById('notificationArea');
+        if (area) {
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.textContent = text;
+            area.appendChild(t);
+            while (area.children.length > 4) area.removeChild(area.firstChild);
+            setTimeout(() => { t.classList.add('toast-show'); }, 20);
+            setTimeout(() => { t.remove(); }, 3000);
+        } else {
+            const promptEl = document.getElementById('actionPrompt');
+            if (promptEl) {
+                promptEl.innerText = text;
+                promptEl.style.display = 'block';
+                setTimeout(() => { promptEl.style.display = 'none'; }, 3000);
+            }
         }
     }
 }
