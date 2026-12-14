@@ -42,11 +42,8 @@ function getDropsForFeature(feature, tx, ty) {
     else if (feature.type === 'brick_wall') { drops.push({ name: 'brick wall', count: 1 }); }
     else if (feature.type === 'loom') { drops.push({ name: 'loom', count: 1 }); }
     else if (feature.type === 'bed') { drops.push({ name: 'bed', count: 1 }); }
-    else if (feature.type === 'chest') {
-        // Сундук: выпадает сам + всё содержимое (9 ячеек с неограниченным количеством)
-        drops.push({ name: 'chest', count: 1 });
-        if (feature.slots) feature.slots.forEach(s => { if (s) drops.push({ name: s.name, count: s.count }); });
-    }
+    else if (feature.type === 'pot') { drops.push({ name: 'pot', count: 1 }); if (feature.crop) drops.push({ name: feature.crop, count: 1 }); }
+    else if (feature.type === 'chest') { drops.push({ name: 'chest', count: 1 }); if (feature.itemSlots) { feature.itemSlots.forEach(s => { if (s) drops.push({ name: String(s.name || '').toLowerCase(), count: s.count }); }); } }
     else if (feature.type === 'bush') { drops.push({ name: 'stick', count: Math.floor(Math.random() * 3) + 1 }); if (Math.random() < 0.20) drops.push({ name: 'wildberries', count: 1 }); }
     else if (feature.type === 'seaweed_plant') { drops.push({ name: 'seaweed', count: 1 }); }
     return drops.map(d => ({ ...d, x: cx + (Math.random() - 0.5) * 20, y: cy + (Math.random() - 0.5) * 20 }));
