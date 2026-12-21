@@ -1,4 +1,4 @@
-const CACHE_NAME = 'survival-sandbox-v7';
+const CACHE_NAME = 'survival-sandbox-v10';
 const urlsToCache = [
     './',
     './index.html',
