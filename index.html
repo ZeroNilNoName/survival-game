@@ -22,6 +22,15 @@ body, html { overflow: hidden; background-color: #1a1a1a; font-family: 'Segoe UI
 #settingsBtn { background-color: #3b82f6; border-bottom: 3px solid #2563eb; } #settingsBtn:hover { background-color: #2563eb; }
 #exitBtn { background-color: #ef4444; border-bottom: 3px solid #b91c1c; } #exitBtn:hover { background-color: #dc2626; }
 .back-btn { background-color: #4b5563; border-bottom: 3px solid #374151; margin-top: 8px;} .back-btn:hover { background-color: #374151; }
+#createServerBtn { background-color: #f59e0b; border-bottom: 3px solid #d97706; } #createServerBtn:hover { background-color: #d97706; } #createServerBtn:disabled { background-color: #6b7280; cursor: default; }
+#playOnServerBtn { background-color: #10b981; border-bottom: 3px solid #059669; } #playOnServerBtn:hover { background-color: #059669; }
+.mp-input { padding: 10px; border-radius: 6px; border: 2px solid #444; background: #333; color: #fff; text-align: center; font-size: 14px; width: 100%; }
+.mp-note { font-size: 11px; color: #9ca3af; line-height: 1.45; text-align: left; }
+.mp-divider { border-top: 1px solid #444; margin: 4px 0 2px; }
+.server-ip-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: #2a2a2a; border: 1px solid #444; border-radius: 6px; }
+.server-ip-copy { padding: 4px 10px; font-size: 11px; font-weight: bold; color: #fff; background: #3b82f6; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.ip-kind-label { font-size: 9px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; }
+.server-ip-value { font-size: 13px; font-weight: bold; color: #fff; }
 #hud { position: absolute; top: 20px; left: 20px; display: flex; flex-direction: column; gap: 12px; background: rgba(0, 0, 0, 0.75); padding: 15px; border-radius: 8px; border: 2px solid #444; min-width: 240px; pointer-events: none; z-index: 10; }
 .bar-container { display: flex; flex-direction: column; gap: 4px; }
 .bar-label { color: #fff; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
@@ -68,7 +77,7 @@ body, html { overflow: hidden; background-color: #1a1a1a; font-family: 'Segoe UI
 #chestGrid { grid-template-columns: repeat(9, 60px); }
 #chestHint { font-size: 10px; color: #a8a29e; margin-top: 8px; text-align: center; }
 #armorRow { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-#armorSlot { border-color: #a855f7; background: #1e1233; border-style: dashed; }
+#armorSlot { border-color: #a855f7; background-color: #1e1233; border-style: dashed; }
 #armorInfo { font-size: 11px; color: #d1d5db; line-height: 1.35; }
 /* ===== ПЕРЕРАБОТКА GUI: центральная колонка =====
 Все крупные панели (инвентарь, печи, станок, сундук, магазин, dev-меню)
@@ -166,12 +175,31 @@ body.gui-modal-open.mobile-device #mobileActionContainer { display: none !import
 <button id="settingsBtn" class="menu-btn">Настройки</button>
 <button id="exitBtn" class="menu-btn">Выход</button>
 </div>
-<div id="menuMultiplayerPanel" class="menu-panel" style="display: none;">
+<div id="menuMultiplayerPanel" class="menu-panel" style="display: none; max-height: 85vh; overflow-y: auto;">
+<div style="font-size: 16px; font-weight: bold; color: #f59e0b; margin-bottom: 12px; border-bottom: 1px solid #444; padding-bottom: 6px; text-align: center;">СОЗДАТЬ СЕРВЕР (ХОСТ)</div>
+<input type="text" id="hostPasswordInput" class="mp-input" placeholder="Пароль сервера (пусто = без пароля)">
+<div style="display: flex; gap: 10px; align-items: center;">
+<span style="font-size: 12px; color: #9ca3af; white-space: nowrap;">Макс. игроков:</span>
+<input type="number" id="hostMaxPlayersInput" class="mp-input" style="flex: 1; padding: 8px;" min="1" max="50" value="8">
+</div>
+<button id="createServerBtn" class="menu-btn">Создать сервер</button>
+<div id="hostCapabilityNote" class="mp-note" style="display: none;">Создание сервера доступно в десктопной (Electron) версии игры. Если сервер уже запущен — просто подключитесь к localhost:3000 ниже.</div>
+<div class="mp-divider"></div>
 <div style="font-size: 16px; font-weight: bold; color: #ef4444; margin-bottom: 12px; border-bottom: 1px solid #444; padding-bottom: 6px; text-align: center;">ПОДКЛЮЧЕНИЕ К СЕРВЕРУ</div>
 <input type="text" id="nicknameInput" placeholder="Ваш никнейм" value="Survivor" style="padding: 10px; border-radius: 6px; border: 2px solid #444; background: #333; color: #fff; text-align: center; font-size: 14px;">
-<input type="text" id="serverIpInput" placeholder="localhost:3000" value="localhost:3000" style="padding: 10px; border-radius: 6px; border: 2px solid #444; background: #333; color: #fff; text-align: center; font-size: 14px;">
+<input type="text" id="serverIpInput" placeholder="localhost:3000 или 25.x.x.x:3000" value="localhost:3000" style="padding: 10px; border-radius: 6px; border: 2px solid #444; background: #333; color: #fff; text-align: center; font-size: 14px;">
+<input type="password" id="joinPasswordInput" class="mp-input" placeholder="Пароль сервера (если установлен)">
 <button id="connectMultiplayerBtn" class="menu-btn">Подключиться</button>
+<div class="mp-note">По интернету без «белого» IP: создайте VPN-сеть (Hamachi / Radmin VPN), подключитесь к ней всем игрокам и введите VPN-адрес хоста, например 25.12.34.56:3000.</div>
 <button id="multiBackBtn" class="menu-btn back-btn">Назад в меню</button>
+</div>
+<div id="menuServerInfoPanel" class="menu-panel" style="display: none; max-height: 85vh; overflow-y: auto;">
+<div style="font-size: 16px; font-weight: bold; color: #10b981; margin-bottom: 12px; border-bottom: 1px solid #444; padding-bottom: 6px; text-align: center;">СЕРВЕР ЗАПУЩЕН</div>
+<div id="serverIpList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+<div id="serverStatusLine" style="font-size: 12px; color: #9ca3af; text-align: center;">Игроков онлайн: —</div>
+<button id="playOnServerBtn" class="menu-btn">Играть на этом сервере</button>
+<div class="mp-note">Адреса выше уже включают порт 3000 — друзья вводят их в поле «IP сервера».<br>• По интернету: подключитесь к одной VPN-сети (Hamachi / Radmin VPN) и поделитесь VPN-адресом.<br>• Если подключение не проходит — разрешите порт 3000 (TCP) в брандмауэре или антивирусе.<br>• Не публикуйте свой публичный (белый) IP в открытых источниках.</div>
+<button id="serverInfoBackBtn" class="menu-btn back-btn">Назад в меню</button>
 </div>
 <div id="menuSavesPanel" class="menu-panel" style="display: none;">
 <div style="font-size: 16px; font-weight: bold; color: #8b5cf6; margin-bottom: 12px; border-bottom: 1px solid #444; padding-bottom: 6px; text-align: center;">СПИСОК СОХРАНЕНИЙ</div>
@@ -258,7 +286,7 @@ body.gui-modal-open.mobile-device #mobileActionContainer { display: none !import
 <div class="panel-title">Player Storage Cargo</div>
 <div id="inventoryGrid" class="grid"></div>
 <div id="armorRow"><div id="armorSlot" class="slot" data-armor="slot" title="Armor slot: equip a full armor set. Armor changes the player sprite and blocks a % of mob damage.">Armor</div><div id="armorInfo">No armor equipped</div></div>
-<p id="desktopControlsGuide" style="font-size: 11px; color: #aaa; margin-top: 12px; line-height: 1.5;">Templates & Controls:<br>⌨️ <b>1 - 9 Keys:</b> Select active hotbar element action.<br>🖱️ <b>Mouse Wheel:</b> Switch active hotbar slot.<br>⌨️ <b>R Key:</b> Dismount / Pack up current Raft vehicle.<br>⌨️ <b>ESC Key:</b> Save game and return to Main Menu.<br>⌨️ <b>~ Key:</b> Open Developer Menu.<br>🖱️ <b>Left Click Slots:</b> Select / Place full stack.<br>🖱️ <b>Right Click Slots:</b> Select 1 item / Drop 1 item from stack.<br>🏗️ <b>Right Click on World Tiles:</b> Place block elements or Deploy Raft / Set Spawn Bed.<br>📱 <b>Mobile Taps:</b> Single tap maps to LMB (Harvest). Double tap maps to RMB (Place / Drink / Eat).<br>🌱 <b>Pot:</b> craft 3 Brick + 1 Mud, place it, then click it with Carrot/Wildberries to plant, water it once with a Water Vessel (a single watering lasts until the crop is fully grown), click again to harvest 1-3 crops when ripe. An Axe breaks an empty pot.</p>
+<p id="desktopControlsGuide" style="font-size: 11px; color: #aaa; margin-top: 12px; line-height: 1.5;">Templates & Controls:<br>⌨️ <b>1 - 9 Keys:</b> Select active hotbar element action.<br>🖱️ <b>Mouse Wheel:</b> Switch active hotbar slot.<br>⌨️ <b>R Key:</b> Dismount / Pack up current Raft vehicle.<br>⌨️ <b>ESC Key:</b> Save game and return to Main Menu.<br>⌨️ <b>~ Key:</b> Open Developer Menu.<br>🖱️ <b>Left Click Slots:</b> Select / Place full stack.<br>🖱️ <b>Right Click Slots:</b> Select 1 item / Drop 1 item from stack.<br>🏗️ <b>Right Click on World Tiles:</b> Place block elements or Deploy Raft / Set Spawn Bed.<br>📱 <b>Mobile Taps:</b> Single tap maps to LMB (Harvest). Double tap maps to RMB (Place / Drink / Eat).<br>🌱 <b>Pot:</b> craft 3 Brick + 1 Mud, place it, then click it with Carrot/Wildberries/Potato to plant, water it once with a Water Vessel (a single watering lasts until the crop is fully grown), click again to harvest 1-3 crops when ripe. An Axe breaks an empty pot.<br>🌽 <b>Crops & Food:</b> Potatoes spawn on land (bake in a furnace: +30 hunger). Corn Stalks and Wheat Plants grow in plains - break them by hand for Corn/Wheat (edible) or craft Flour from either, knead Flour + Water Vessel into Dough (vessel is returned), then bake Dough into Pita (+50 hunger).</p>
 </div>
 <div>
 <div class="panel-title">3x3 Assembly Workbench</div>
@@ -364,15 +392,113 @@ setEnabled: function(v) { this.enabled = v; localStorage.setItem('soundEnabled',
 // ============================================================
 // 1. ВСТРОЕННЫЙ СЕТЕВОЙ МОДУЛЬ
 // ============================================================
-let socket = null; let isMultiplayerMode = false; let serverIp = "localhost:3000"; let remotePlayers = {}; let isIncomingSync = false; let playerNickname = "Survivor";
+let socket = null; let isMultiplayerMode = false; let serverIp = "localhost:3000"; let remotePlayers = {}; let isIncomingSync = false; let playerNickname = "Survivor"; let joinPassword = ""; let ipcRenderer = null; let serverInfoTimer = null;
 function initNetworkMenu() {
 const startBtn = document.getElementById("startBtn"); if (!startBtn) return;
-const mainPanel = document.getElementById("menuPrimaryPanel"); const multiplayerPanel = document.getElementById("menuMultiplayerPanel");
+const mainPanel = document.getElementById("menuPrimaryPanel"); const multiplayerPanel = document.getElementById("menuMultiplayerPanel"); const serverInfoPanel = document.getElementById("menuServerInfoPanel");
 const mpModeBtn = document.getElementById("multiplayerModeBtn"); const connectBtn = document.getElementById("connectMultiplayerBtn"); const backBtn = document.getElementById("multiBackBtn");
 if (mpModeBtn && mainPanel && multiplayerPanel) mpModeBtn.addEventListener("click", () => { mainPanel.style.display = "none"; multiplayerPanel.style.display = "flex"; });
 if (backBtn && mainPanel && multiplayerPanel) backBtn.addEventListener("click", () => { multiplayerPanel.style.display = "none"; mainPanel.style.display = "flex"; });
-if (connectBtn) connectBtn.addEventListener("click", () => { serverIp = document.getElementById("serverIpInput").value.trim() || "localhost:3000"; playerNickname = document.getElementById("nicknameInput").value.trim() || "Survivor"; connectToServer(); });
+if (connectBtn) connectBtn.addEventListener("click", () => { serverIp = document.getElementById("serverIpInput").value.trim() || "localhost:3000"; playerNickname = document.getElementById("nicknameInput").value.trim() || "Survivor"; const pwEl = document.getElementById("joinPasswordInput"); joinPassword = pwEl ? pwEl.value : ""; connectToServer(); });
+
+// Автозаполнение IP, если страница открыта прямо с игрового сервера (http://host:3000)
+try {
+if (location.protocol.indexOf('http') === 0 && location.hostname && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+const ipEl = document.getElementById("serverIpInput");
+if (ipEl && (!ipEl.value || ipEl.value === 'localhost:3000')) ipEl.value = location.host || (location.hostname + ':3000');
 }
+} catch (e) {}
+
+// Хостинг сервера доступен только в десктопной (Electron) версии
+try { ipcRenderer = (window.require && window.process && window.process.versions && window.process.versions.electron) ? window.require('electron').ipcRenderer : null; } catch (e) { ipcRenderer = null; }
+const hostNote = document.getElementById("hostCapabilityNote");
+if (hostNote && !ipcRenderer) hostNote.style.display = 'block';
+
+// --- СОЗДАНИЕ СЕРВЕРА (кнопка хоста) ---
+const createBtn = document.getElementById("createServerBtn");
+if (createBtn) createBtn.addEventListener("click", () => {
+if (!ipcRenderer) { alert('Создание сервера доступно только в десктопной (Electron) версии игры. В браузере вы можете подключаться к чужому серверу, введя его IP в разделе ниже.'); return; }
+const pwEl = document.getElementById("hostPasswordInput");
+const mpEl = document.getElementById("hostMaxPlayersInput");
+const cfg = { password: pwEl ? pwEl.value : '', maxPlayers: Math.max(1, parseInt(mpEl ? mpEl.value : '8', 10) || 8) };
+createBtn.disabled = true; createBtn.textContent = "ЗАПУСК...";
+ipcRenderer.removeAllListeners('server-ready');
+ipcRenderer.once('server-ready', (event, res) => {
+createBtn.disabled = false; createBtn.textContent = "Создать сервер";
+if (res && res.ok) { showNotification("Сервер запущен на порту 3000!"); showServerInfoPanel(); }
+else alert("Не удалось запустить сервер: " + ((res && res.message) || 'неизвестная ошибка'));
+});
+ipcRenderer.send('start-server', cfg);
+});
+
+// --- ХОСТ ИГРАЕТ НА СВОЁМ СЕРВЕРЕ ---
+const playBtn = document.getElementById("playOnServerBtn");
+if (playBtn) playBtn.addEventListener("click", () => {
+const ipEl = document.getElementById("serverIpInput"); if (ipEl) ipEl.value = "localhost:3000";
+const hpEl = document.getElementById("hostPasswordInput"); const jpEl = document.getElementById("joinPasswordInput");
+if (hpEl && jpEl) jpEl.value = hpEl.value;
+if (serverInfoPanel) serverInfoPanel.style.display = "none";
+if (multiplayerPanel) multiplayerPanel.style.display = "flex";
+const cbtn = document.getElementById("connectMultiplayerBtn"); if (cbtn) cbtn.click();
+});
+
+// --- НАЗАД ИЗ ИНФО-ПАНЕЛИ СЕРВЕРА ---
+const siBack = document.getElementById("serverInfoBackBtn");
+if (siBack && mainPanel && serverInfoPanel) siBack.addEventListener("click", () => { serverInfoPanel.style.display = "none"; mainPanel.style.display = "flex"; stopServerStatusTimer(); });
+}
+
+function showServerInfoPanel() {
+const mpPanel = document.getElementById("menuMultiplayerPanel"); if (mpPanel) mpPanel.style.display = "none";
+const infoPanel = document.getElementById("menuServerInfoPanel"); if (infoPanel) infoPanel.style.display = "flex";
+refreshServerIpList(); startServerStatusTimer();
+}
+
+async function refreshServerIpList() {
+if (!ipcRenderer) return;
+let ips = [];
+try { ips = await ipcRenderer.invoke('get-network-ips'); } catch (e) { ips = []; }
+if (!Array.isArray(ips) || ips.length === 0) ips = [{ name: 'local', ip: '127.0.0.1', kind: 'loopback' }];
+const kindLabels = { loopback: 'Этот компьютер', lan: 'Локальная сеть', vpn: 'VPN (Hamachi / Radmin)', other: 'Другая сеть' };
+const list = document.getElementById("serverIpList"); if (!list) return;
+list.innerHTML = '';
+ips.forEach(entry => {
+const row = document.createElement('div'); row.className = 'server-ip-row';
+const left = document.createElement('div');
+const lbl = document.createElement('div'); lbl.className = 'ip-kind-label'; lbl.textContent = (kindLabels[entry.kind] || 'Другая сеть') + ((entry.kind !== 'loopback' && entry.name) ? ' · ' + entry.name : '');
+const val = document.createElement('div'); val.className = 'server-ip-value'; val.textContent = entry.ip + ':3000';
+left.appendChild(lbl); left.appendChild(val);
+const copyBtn = document.createElement('button'); copyBtn.className = 'server-ip-copy'; copyBtn.textContent = 'Копировать';
+copyBtn.addEventListener('click', () => copyTextToClipboard(entry.ip + ':3000'));
+row.appendChild(left); row.appendChild(copyBtn);
+list.appendChild(row);
+});
+}
+
+function copyTextToClipboard(text) {
+try {
+if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(() => showNotification("Скопировано: " + text)).catch(() => fallbackCopy(text)); return; }
+} catch (e) {}
+fallbackCopy(text);
+}
+function fallbackCopy(text) {
+const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+document.body.appendChild(ta); ta.focus(); ta.select();
+try { if (document.execCommand('copy')) showNotification("Скопировано: " + text); else showNotification("Скопируйте вручную: " + text); } catch (e) { showNotification("Скопируйте вручную: " + text); }
+ta.remove();
+}
+
+function startServerStatusTimer() {
+stopServerStatusTimer();
+serverInfoTimer = setInterval(() => {
+const infoPanel = document.getElementById("menuServerInfoPanel");
+if (!infoPanel || infoPanel.style.display === 'none') { stopServerStatusTimer(); return; }
+fetch("http://localhost:3000/status").then(r => r.json()).then(s => {
+const line = document.getElementById("serverStatusLine");
+if (line) line.textContent = `Игроков онлайн: ${s.playersOnline} / ${s.maxPlayers}` + (s.hasPassword ? " · сервер с паролем" : " · без пароля");
+}).catch(() => {});
+}, 3000);
+}
+function stopServerStatusTimer() { if (serverInfoTimer) { clearInterval(serverInfoTimer); serverInfoTimer = null; } }
 function connectToServer() {
 showNotification("Подключение к " + serverIp + "...");
 const script = document.createElement('script'); script.src = `http://${serverIp}/socket.io/socket.io.js`;
@@ -380,8 +506,23 @@ script.onload = () => { setupNetworkHandlers(); }; script.onerror = () => { aler
 document.head.appendChild(script);
 }
 function setupNetworkHandlers() {
-socket = io(`http://${serverIp}`);
+// Пароль сервера передаётся в handshake auth — сервер проверит его при подключении
+socket = io(`http://${serverIp}`, { auth: { password: joinPassword || '' } });
 socket.on('connect', () => { isMultiplayerMode = true; });
+// Отказ сервера: неверный пароль или исчерпан лимит игроков
+socket.on('join_denied', (data) => {
+const s = socket;
+isMultiplayerMode = false; socket = null;
+const reason = data && data.reason;
+let msg = "Отказано в подключении к серверу.";
+if (reason === 'wrong_password') msg = "Отказано: неверный пароль сервера. Проверьте пароль и попробуйте снова.";
+else if (reason === 'server_full') msg = "Отказано: сервер заполнен (максимум игроков: " + (data.maxPlayers || '?') + ").";
+showNotification(msg); alert(msg);
+try { if (s) { s.io.opts.reconnection = false; s.disconnect(); } } catch (e) {}
+});
+// Ошибка сетевого подключения (сервер не отвечает): не спамим уведомлениями чаще раза в 8 секунд
+let lastNetErr = 0;
+socket.on('connect_error', () => { const now = Date.now(); if (now - lastNetErr > 8000) { lastNetErr = now; showNotification("Ошибка подключения к серверу. Проверьте IP, порт и запущен ли сервер."); } });
 socket.on('init_world', (data) => {
 isIncomingSync = true;
 if (window.worldModifications && data.worldModifications) {
@@ -393,6 +534,7 @@ if (data.seed !== undefined) setWorldSeed(data.seed);
 if (data.floorItems) floorItems = data.floorItems;
 if (data.animals) animals = data.animals;
 isIncomingSync = false; launchGameViaNativeEngine();
+if (data.playersOnline !== undefined) showNotification(`Игроков онлайн: ${data.playersOnline}${data.maxPlayers ? ' / ' + data.maxPlayers : ''}`);
 });
 socket.on('player_joined', (playerData) => { playerData.renderX = playerData.x; playerData.renderY = playerData.y; playerData.remoteSwingTimer = 0; remotePlayers[playerData.id] = playerData; showNotification(`${playerData.nickname || 'Игрок'} подключился.`); });
 socket.on('player_updated', (playerData) => {
@@ -445,7 +587,7 @@ animals = updatedAnimals;
 socket.on('animal_killed', (data) => { const idx = animals.findIndex(a => a.id === data.id); if (idx !== -1) animals.splice(idx, 1); });
 socket.on('animal_attack', (data) => { if (data.playerId === socket.id) { let d = calcMobDamage(20); player.health -= d; SoundManager.play('hurt'); let blk = getArmorBlock(); showNotification(`Волк укусил вас! (-${d} HP` + (blk > 0 ? `, броня −${Math.round(blk * 100)}%` : '') + ')'); } });
 }
-function launchGameViaNativeEngine() { const mp = document.getElementById("menuMultiplayerPanel"); if (mp) mp.style.display = "none"; const sb = document.getElementById("startBtn"); if (sb) sb.click(); showNotification("Успешное подключение к серверу!"); }
+function launchGameViaNativeEngine() { const mp = document.getElementById("menuMultiplayerPanel"); if (mp) mp.style.display = "none"; const sip = document.getElementById("menuServerInfoPanel"); if (sip) sip.style.display = "none"; stopServerStatusTimer(); const sb = document.getElementById("startBtn"); if (sb) sb.click(); showNotification("Успешное подключение к серверу!"); }
 // Сетевая синхронизация состояния игрока (включая счётчик взмаха)
 setInterval(() => { if (isMultiplayerMode && socket && window.player) { socket.emit('player_update', { x: window.player.x, y: window.player.y, angle: window.player.angle, health: window.player.health, hunger: window.player.hunger, thirst: window.player.thirst, score: window.player.score, currentDimension: window.player.currentDimension || 'surface', onRaft: window.player.onRaft || false, nickname: playerNickname, activeItem: (hotbar[activeHotbarIndex] ? hotbar[activeHotbarIndex].name : null), swing: swingSeq, armor: (typeof armorSlot !== 'undefined' && armorSlot) ? armorSlot.name : null }); } }, 50);
 function renderRemotePlayers() {
@@ -504,9 +646,9 @@ const BIOME_BY_ID = WorldGen.BIOME_NAMES.map(n => BIOMES[n]);
 function isWaterBiome(b) { return b === BIOMES.SEA || b === BIOMES.SHALLOW_SEA || b === BIOMES.RIVER || b === BIOMES.LAKE; }
 function getBiomeAt(tileX, tileY) { return BIOME_BY_ID[WorldGen.getBiomeAt(tileX, tileY)]; }
 Object.keys(BIOMES).forEach(k => TextureManager.load('tiles', k.toLowerCase())); TextureManager.load('tiles', 'cave');
-const RECIPES = [ { name: 'AXE', ingredients: { 'rock': 3, 'stick': 2 } }, { name: 'PICKAXE', ingredients: { 'rock': 3, 'stick': 2 } }, { name: 'SHOVEL', ingredients: { 'rock': 1, 'stick': 2 } }, { name: 'STONE SPEAR', ingredients: { 'rock': 1, 'stick': 2 } }, { name: 'STONE KNIFE', ingredients: { 'rock': 1, 'stick': 1 } }, { name: 'BOW', ingredients: { 'stick': 3, 'sinew': 3 } }, { name: 'ARROW', ingredients: { 'stick': 8, 'rock': 1 }, outputCount: 8 }, { name: 'PRIMITIVE FURNACE', ingredients: { 'rock': 5, 'mud': 3 } }, { name: 'RAFT', ingredients: { 'log': 3 } }, { name: 'DOOR', ingredients: { 'log': 2 } }, { name: 'BRICK WALL', ingredients: { 'brick': 4 } }, { name: 'BRICK FURNACE', ingredients: { 'brick wall': 3, 'brick': 5 } }, { name: 'GUNPOWDER', ingredients: { 'sulfur': 1, 'coal': 1 } }, { name: 'BULLET', ingredients: { 'gunpowder': 8, 'copper ingot': 1 }, outputCount: 8 }, { name: 'MUSKET', ingredients: { 'iron ingot': 3, 'log': 1 } }, { name: 'CLAY VESSEL', ingredients: { 'clay': 3 } }, { name: 'BOTTLE', ingredients: { 'glass': 2 } }, { name: 'BOTTLE OF JUICE', ingredients: { 'bottle': 1, 'apple|wildberries|carrot': 1 } }, { name: 'HIDE ARMOR', ingredients: { 'hide': 8, 'sinew': 1 } }, { name: 'COPPER ARMOR', ingredients: { 'hide': 1, 'copper ingot': 8 } }, { name: 'BRONZE ARMOR', ingredients: { 'hide': 1, 'bronze ingot': 8 } }, { name: 'IRON ARMOR', ingredients: { 'cloth': 1, 'iron ingot': 8 } }, { name: 'CHEST', ingredients: { 'log': 9 } }, { name: 'COPPER AXE', ingredients: { 'copper ingot': 3, 'stick': 2 } }, { name: 'COPPER PICKAXE', ingredients: { 'copper ingot': 3, 'stick': 2 } }, { name: 'COPPER SHOVEL', ingredients: { 'copper ingot': 1, 'stick': 2 } }, { name: 'BRONZE AXE', ingredients: { 'bronze ingot': 3, 'stick': 2 } }, { name: 'BRONZE PICKAXE', ingredients: { 'bronze ingot': 3, 'stick': 2 } }, { name: 'BRONZE SHOVEL', ingredients: { 'bronze ingot': 1, 'stick': 2 } }, { name: 'IRON AXE', ingredients: { 'iron ingot': 3, 'stick': 2 } }, { name: 'IRON PICKAXE', ingredients: { 'iron ingot': 3, 'stick': 2 } }, { name: 'IRON SHOVEL', ingredients: { 'iron ingot': 1, 'stick': 2 } }, { name: 'BRONZE INGOT', ingredients: { 'copper ingot': 3, 'tin ingot': 1 } }, { name: 'COPPER SPEAR', ingredients: { 'copper ingot': 2, 'stick': 2 } }, { name: 'COPPER KNIFE', ingredients: { 'copper ingot': 1, 'stick': 1 } }, { name: 'BRONZE SPEAR', ingredients: { 'bronze ingot': 2, 'stick': 2 } }, { name: 'BRONZE KNIFE', ingredients: { 'bronze ingot': 1, 'stick': 1 } }, { name: 'IRON SPEAR', ingredients: { 'iron ingot': 2, 'stick': 2 } }, { name: 'IRON KNIFE', ingredients: { 'iron ingot': 1, 'stick': 1 } }, { name: 'SPINDLE', ingredients: { 'stick': 3 } }, { name: 'YARN', ingredients: { 'wool': 1 }, toolRequired: 'spindle' }, { name: 'LOOM', ingredients: { 'log': 2, 'stick': 3 } }, { name: 'BED', ingredients: { 'log': 3, 'cloth': 3 } }, { name: 'POT', ingredients: { 'brick': 3, 'mud': 1 } } ];
-const DEV_RESOURCES = [ 'rock', 'stick', 'log', 'mud', 'sand', 'clay', 'coal', 'sulfur', 'copper ore', 'tin ore', 'iron ore', 'copper ingot', 'tin ingot', 'iron ingot', 'bronze ingot', 'brick', 'glass', 'apple', 'wildberries', 'carrot', 'meat', 'cooked meat', 'seaweed', 'hide', 'fat', 'wool', 'sinew', 'gunpowder', 'bullet', 'clay vessel', 'fired clay vessel', 'fired clay vessel with water', 'bottle', 'bottle of juice', 'hide armor', 'copper armor', 'bronze armor', 'iron armor', 'chest', 'axe', 'pickaxe', 'shovel', 'stone spear', 'stone knife', 'bow', 'arrow', 'musket', 'primitive furnace', 'raft', 'door', 'brick wall', 'brick furnace', 'copper axe', 'copper pickaxe', 'copper shovel', 'bronze axe', 'bronze pickaxe', 'bronze shovel', 'iron axe', 'iron pickaxe', 'iron shovel', 'copper spear', 'copper knife', 'bronze spear', 'bronze knife', 'iron spear', 'iron knife', 'spindle', 'yarn', 'cloth', 'loom', 'bed', 'pot' ];
-const DEV_OBJECTS = [ { name: 'Tree', type: 'tree', data: { health: 3 } }, { name: 'Stone', type: 'stone', data: { health: 4 } }, { name: 'Cave Entrance', type: 'cave_entrance', data: {} }, { name: 'Bush', type: 'bush', data: { health: 2 } }, { name: 'Seaweed', type: 'seaweed_plant', data: { health: 1 } }, { name: 'Placed Log', type: 'placed_log', data: { health: 3 } }, { name: 'Door', type: 'door', data: { health: 2 } }, { name: 'Brick Wall', type: 'brick_wall', data: { health: 5 } }, { name: 'Primitive Furnace', type: 'furnace', data: { cookProgress: 0, itemSlot: null, fuelSlot: null, resultSlot: null } }, { name: 'Brick Furnace', type: 'brick_furnace', data: { cookProgress: [0,0,0], itemSlots: [null,null,null], fuelSlot: null, resultSlots: [null,null,null] } }, { name: 'Copper Ore', type: 'copper_ore', data: { health: 4 } }, { name: 'Tin Ore', type: 'tin_ore', data: { health: 3 } }, { name: 'Iron Ore', type: 'iron_ore', data: { health: 5 } }, { name: 'Sulfur Ore', type: 'sulfur_ore', data: { health: 3 } }, { name: 'Coal Ore', type: 'coal_ore', data: { health: 3 } }, { name: 'Loom', type: 'loom', data: { itemSlot: null, resultSlot: null, progress: 0 } }, { name: 'Bed', type: 'bed', data: { health: 2 } }, { name: 'Chest', type: 'chest', data: { itemSlots: [null, null, null, null, null, null, null, null, null], health: 3 } }, { name: 'Pot', type: 'pot', data: { crop: null, growth: 0, water: 0, health: 2 } } ];
+const RECIPES = [ { name: 'AXE', ingredients: { 'rock': 3, 'stick': 2 } }, { name: 'PICKAXE', ingredients: { 'rock': 3, 'stick': 2 } }, { name: 'SHOVEL', ingredients: { 'rock': 1, 'stick': 2 } }, { name: 'STONE SPEAR', ingredients: { 'rock': 1, 'stick': 2 } }, { name: 'STONE KNIFE', ingredients: { 'rock': 1, 'stick': 1 } }, { name: 'BOW', ingredients: { 'stick': 3, 'sinew': 3 } }, { name: 'ARROW', ingredients: { 'stick': 8, 'rock': 1 }, outputCount: 8 }, { name: 'PRIMITIVE FURNACE', ingredients: { 'rock': 5, 'mud': 3 } }, { name: 'RAFT', ingredients: { 'log': 3 } }, { name: 'DOOR', ingredients: { 'log': 2 } }, { name: 'BRICK WALL', ingredients: { 'brick': 4 } }, { name: 'BRICK FURNACE', ingredients: { 'brick wall': 3, 'brick': 5 } }, { name: 'GUNPOWDER', ingredients: { 'sulfur': 1, 'coal': 1 } }, { name: 'BULLET', ingredients: { 'gunpowder': 8, 'copper ingot': 1 }, outputCount: 8 }, { name: 'MUSKET', ingredients: { 'iron ingot': 3, 'log': 1 } }, { name: 'CLAY VESSEL', ingredients: { 'clay': 3 } }, { name: 'BOTTLE', ingredients: { 'glass': 2 } }, { name: 'BOTTLE OF JUICE', ingredients: { 'bottle': 1, 'apple|wildberries|carrot': 1 } }, { name: 'HIDE ARMOR', ingredients: { 'hide': 8, 'sinew': 1 } }, { name: 'COPPER ARMOR', ingredients: { 'hide': 1, 'copper ingot': 8 } }, { name: 'BRONZE ARMOR', ingredients: { 'hide': 1, 'bronze ingot': 8 } }, { name: 'IRON ARMOR', ingredients: { 'cloth': 1, 'iron ingot': 8 } }, { name: 'CHEST', ingredients: { 'log': 9 } }, { name: 'COPPER AXE', ingredients: { 'copper ingot': 3, 'stick': 2 } }, { name: 'COPPER PICKAXE', ingredients: { 'copper ingot': 3, 'stick': 2 } }, { name: 'COPPER SHOVEL', ingredients: { 'copper ingot': 1, 'stick': 2 } }, { name: 'BRONZE AXE', ingredients: { 'bronze ingot': 3, 'stick': 2 } }, { name: 'BRONZE PICKAXE', ingredients: { 'bronze ingot': 3, 'stick': 2 } }, { name: 'BRONZE SHOVEL', ingredients: { 'bronze ingot': 1, 'stick': 2 } }, { name: 'IRON AXE', ingredients: { 'iron ingot': 3, 'stick': 2 } }, { name: 'IRON PICKAXE', ingredients: { 'iron ingot': 3, 'stick': 2 } }, { name: 'IRON SHOVEL', ingredients: { 'iron ingot': 1, 'stick': 2 } }, { name: 'BRONZE INGOT', ingredients: { 'copper ingot': 3, 'tin ingot': 1 } }, { name: 'COPPER SPEAR', ingredients: { 'copper ingot': 2, 'stick': 2 } }, { name: 'COPPER KNIFE', ingredients: { 'copper ingot': 1, 'stick': 1 } }, { name: 'BRONZE SPEAR', ingredients: { 'bronze ingot': 2, 'stick': 2 } }, { name: 'BRONZE KNIFE', ingredients: { 'bronze ingot': 1, 'stick': 1 } }, { name: 'IRON SPEAR', ingredients: { 'iron ingot': 2, 'stick': 2 } }, { name: 'IRON KNIFE', ingredients: { 'iron ingot': 1, 'stick': 1 } }, { name: 'SPINDLE', ingredients: { 'stick': 3 } }, { name: 'YARN', ingredients: { 'wool': 1 }, toolRequired: 'spindle' }, { name: 'LOOM', ingredients: { 'log': 2, 'stick': 3 } }, { name: 'BED', ingredients: { 'log': 3, 'cloth': 3 } }, { name: 'POT', ingredients: { 'brick': 3, 'mud': 1 } }, { name: 'FLOUR', ingredients: { 'corn|wheat': 1 } }, { name: 'DOUGH', ingredients: { 'flour': 1, 'fired clay vessel with water': 1 }, returnItem: 'FIRED CLAY VESSEL' } ];
+const DEV_RESOURCES = [ 'rock', 'stick', 'log', 'mud', 'sand', 'clay', 'coal', 'sulfur', 'copper ore', 'tin ore', 'iron ore', 'copper ingot', 'tin ingot', 'iron ingot', 'bronze ingot', 'brick', 'glass', 'apple', 'wildberries', 'carrot', 'potato', 'baked potato', 'corn', 'wheat', 'flour', 'dough', 'pita', 'meat', 'cooked meat', 'seaweed', 'hide', 'fat', 'wool', 'sinew', 'gunpowder', 'bullet', 'clay vessel', 'fired clay vessel', 'fired clay vessel with water', 'bottle', 'bottle of juice', 'hide armor', 'copper armor', 'bronze armor', 'iron armor', 'chest', 'axe', 'pickaxe', 'shovel', 'stone spear', 'stone knife', 'bow', 'arrow', 'musket', 'primitive furnace', 'raft', 'door', 'brick wall', 'brick furnace', 'copper axe', 'copper pickaxe', 'copper shovel', 'bronze axe', 'bronze pickaxe', 'bronze shovel', 'iron axe', 'iron pickaxe', 'iron shovel', 'copper spear', 'copper knife', 'bronze spear', 'bronze knife', 'iron spear', 'iron knife', 'spindle', 'yarn', 'cloth', 'loom', 'bed', 'pot' ];
+const DEV_OBJECTS = [ { name: 'Tree', type: 'tree', data: { health: 24 } }, { name: 'Stone', type: 'stone', data: { health: 12 } }, { name: 'Cave Entrance', type: 'cave_entrance', data: {} }, { name: 'Bush', type: 'bush', data: { health: 2 } }, { name: 'Corn Stalk', type: 'corn_stalk', data: { health: 2 } }, { name: 'Wheat Plant', type: 'wheat_plant', data: { health: 2 } }, { name: 'Seaweed', type: 'seaweed_plant', data: { health: 1 } }, { name: 'Placed Log', type: 'placed_log', data: { health: 100 } }, { name: 'Door', type: 'door', data: { health: 50 } }, { name: 'Brick Wall', type: 'brick_wall', data: { health: 200 } }, { name: 'Primitive Furnace', type: 'furnace', data: { cookProgress: 0, itemSlot: null, fuelSlot: null, resultSlot: null, health: 50 } }, { name: 'Brick Furnace', type: 'brick_furnace', data: { cookProgress: [0,0,0], itemSlots: [null,null,null], fuelSlot: null, resultSlots: [null,null,null], health: 50 } }, { name: 'Copper Ore', type: 'copper_ore', data: { health: 18 } }, { name: 'Tin Ore', type: 'tin_ore', data: { health: 18 } }, { name: 'Iron Ore', type: 'iron_ore', data: { health: 24 } }, { name: 'Sulfur Ore', type: 'sulfur_ore', data: { health: 18 } }, { name: 'Coal Ore', type: 'coal_ore', data: { health: 12 } }, { name: 'Loom', type: 'loom', data: { itemSlot: null, resultSlot: null, progress: 0, health: 50 } }, { name: 'Bed', type: 'bed', data: { health: 50 } }, { name: 'Chest', type: 'chest', data: { itemSlots: [null, null, null, null, null, null, null, null, null], health: 50 } }, { name: 'Pot', type: 'pot', data: { crop: null, growth: 0, water: 0, health: 50 } } ];
 const DEV_ANIMALS = ['pig', 'sheep', 'deer', 'wolf', 'spider'];
 DEV_OBJECTS.forEach(o => TextureManager.load('objects', o.type)); TextureManager.load('objects', 'dug'); DEV_ANIMALS.forEach(a => TextureManager.load('animals', a)); DEV_RESOURCES.forEach(r => TextureManager.load('items', r.toLowerCase().replace(/ /g, '_')));
 const WEAPON_STATS = { 'STONE SPEAR': { damage: 25, range: 120, cooldown: 1.0 }, 'STONE KNIFE': { damage: 10, range: 50, cooldown: 0.4 }, 'COPPER SPEAR': { damage: 40, range: 120, cooldown: 1.0 }, 'COPPER KNIFE': { damage: 20, range: 50, cooldown: 0.4 }, 'BRONZE SPEAR': { damage: 50, range: 120, cooldown: 1.0 }, 'BRONZE KNIFE': { damage: 25, range: 50, cooldown: 0.4 }, 'IRON SPEAR': { damage: 60, range: 120, cooldown: 1.0 }, 'IRON KNIFE': { damage: 30, range: 50, cooldown: 0.4 }, 'BOW': { damage: 30, range: 600, cooldown: 1.0 }, 'MUSKET': { damage: 100, range: 1200, cooldown: 1.5 }, 'BARE HANDS': { damage: 1, range: 40, cooldown: 0.5 } };
@@ -538,7 +680,7 @@ const POT_GROWTH_RATE = 105 / 60;
 // Расход воды: одного полива (100 ед.) хватает на весь цикл роста (~70 секунд)
 const POT_WATER_RATE = 100 / 70;
 // Что можно сажать в горшок: { мин., макс. урожай }
-const POT_CROPS = { 'carrot': { min: 1, max: 3 }, 'wildberries': { min: 1, max: 3 } };
+const POT_CROPS = { 'carrot': { min: 1, max: 3 }, 'wildberries': { min: 1, max: 3 }, 'potato': { min: 1, max: 3 } };
 let machineKeys = new Set();
 function registerMachine(key, feature) { if (feature && MACHINE_TYPES.includes(feature.type)) machineKeys.add(key); else machineKeys.delete(key); }
 // Единая точка изменения тайлов: кэш, реестр механизмов, сетевая рассылка
@@ -556,7 +698,7 @@ function triggerSwing(power = 1) { swingTimer = SWING_DURATION; swingPower = pow
 // Отложенное обновление UI (не чаще 1 раза за кадр)
 let uiDirty = false;
 function requestUiUpdate() { uiDirty = true; }
-const FEATURE_COLORS = { tree: '#064e3b', stone: '#6b7280', coal_ore: '#111827', copper_ore: '#ea580c', tin_ore: '#cbd5e1', iron_ore: '#b45309', sulfur_ore: '#fde047', bush: '#2e7d32', seaweed_plant: '#0e7490', placed_log: '#b45309', door: '#8b5a2b', brick_wall: '#991b1b', loom: '#78350f', bed: '#ef4444', chest: '#8b5a2b', pot: '#92400e' };
+const FEATURE_COLORS = { tree: '#064e3b', stone: '#6b7280', coal_ore: '#111827', copper_ore: '#ea580c', tin_ore: '#cbd5e1', iron_ore: '#b45309', sulfur_ore: '#fde047', bush: '#2e7d32', corn_stalk: '#65a30d', wheat_plant: '#ca8a04', seaweed_plant: '#0e7490', placed_log: '#b45309', door: '#8b5a2b', brick_wall: '#991b1b', loom: '#78350f', bed: '#ef4444', chest: '#8b5a2b', pot: '#92400e' };
 function addTileShake(tx, ty, dim) { tileShakes.set(getTileKey(tx, ty, dim || player.currentDimension), 0.22); }
 function spawnParticles(x, y, color, count, speed, life) { for (let i = 0; i < count; i++) { let a = Math.random() * Math.PI * 2; let s = (0.3 + Math.random() * 0.7) * speed; particles.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: life * (0.6 + Math.random() * 0.4), maxLife: life, color: color, size: 2 + Math.random() * 4 }); } }
 function spawnBreakParticles(x, y, type) { spawnParticles(x, y, FEATURE_COLORS[type] || '#888', 16, 150, 0.6); }
@@ -585,47 +727,51 @@ return f;
 }
 }
 let rand = MathNoise2D(tx, ty); let feature = null;
-if (dim === 'cave') { if (rand < 0.05) feature = { type: 'iron_ore', health: 5 }; else if (rand < 0.11) feature = { type: 'copper_ore', health: 4 }; else if (rand < 0.17) feature = { type: 'tin_ore', health: 3 }; else if (rand < 0.19) feature = { type: 'sulfur_ore', health: 3 }; else if (rand < 0.24) feature = { type: 'coal_ore', health: 3 }; else if (rand < 0.38) feature = { type: 'stone', health: 4 }; setTileFeature(key, feature, false); return feature; }
+if (dim === 'cave') { if (rand < 0.05) feature = { type: 'iron_ore', health: 24 }; else if (rand < 0.11) feature = { type: 'copper_ore', health: 18 }; else if (rand < 0.17) feature = { type: 'tin_ore', health: 18 }; else if (rand < 0.19) feature = { type: 'sulfur_ore', health: 18 }; else if (rand < 0.24) feature = { type: 'coal_ore', health: 12 }; else if (rand < 0.38) feature = { type: 'stone', health: 12 }; else if (rand < 0.3965 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'rock', 1); setTileFeature(key, feature, false); return feature; }
 // --- Поверхностные объекты по биомам ---
-if (biome === BIOMES.SEA) { if (rand < 0.06) feature = { type: 'seaweed_plant', health: 1 }; }
-else if (biome === BIOMES.SHALLOW_SEA) { if (rand < 0.10) feature = { type: 'seaweed_plant', health: 1 }; } // отмели богаче водорослями
+if (biome === BIOMES.SEA) { if (rand < 0.045) feature = { type: 'seaweed_plant', health: 1 }; }
+else if (biome === BIOMES.SHALLOW_SEA) { if (rand < 0.075) feature = { type: 'seaweed_plant', health: 1 }; } // отмели богаче водорослями
 else if (biome === BIOMES.LAKE) { /* пресная вода — чистая */ }
 else if (biome === BIOMES.FOREST || biome === BIOMES.TAIGA) {
-if (rand < 0.08) feature = { type: 'tree', health: 3 };
-else if (rand < 0.095 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'stick', 1);
-else if (rand < 0.105 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'apple', 1);
-if (biome === BIOMES.TAIGA && rand > 0.85 && rand < 0.88 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 40, ty * TILE_SIZE + 40, 'wildberries', 1);
-if (biome === BIOMES.FOREST && rand > 0.90 && rand < 0.92 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 40, ty * TILE_SIZE + 40, 'carrot', 1);
+if (rand < 0.088) feature = { type: 'tree', health: 24 };
+else if (rand < 0.103 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'stick', 1);
+else if (rand < 0.113 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'apple', 1);
+if (biome === BIOMES.TAIGA && rand > 0.85 && rand < 0.865 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 40, ty * TILE_SIZE + 40, 'wildberries', 1);
+if (biome === BIOMES.FOREST && rand > 0.90 && rand < 0.91 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 40, ty * TILE_SIZE + 40, 'carrot', 1);
 }
 else if (biome === BIOMES.JUNGLE) {
 // Джунгли: густые заросли деревьев, лианы-кусты, дикие ягоды
-if (rand < 0.16) feature = { type: 'tree', health: 3 };
-else if (rand < 0.175 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'stick', 1);
-if (rand > 0.80 && rand < 0.84 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 40, ty * TILE_SIZE + 40, 'wildberries', 1);
+if (rand < 0.176) feature = { type: 'tree', health: 24 };
+else if (rand < 0.191 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'stick', 1);
+if (rand > 0.80 && rand < 0.82 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 40, ty * TILE_SIZE + 40, 'wildberries', 1);
 }
 else if (biome === BIOMES.SWAMP) {
 // Болото: редкие кривые деревья, густые кусты, ягоды
-if (rand < 0.03) feature = { type: 'tree', health: 3 };
-else if (rand < 0.28) feature = { type: 'bush', health: 2 };
-if (rand > 0.55 && rand < 0.59 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 40, ty * TILE_SIZE + 40, 'wildberries', 1);
+if (rand < 0.033) feature = { type: 'tree', health: 24 };
+else if (rand < 0.183) feature = { type: 'bush', health: 2 };
+if (rand > 0.55 && rand < 0.57 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 40, ty * TILE_SIZE + 40, 'wildberries', 1);
 }
 else if (biome === BIOMES.PLAIN || biome === BIOMES.STEPPE || biome === BIOMES.SAVANNA || biome === BIOMES.DESERT) {
-if (rand < 0.04) feature = { type: 'stone', health: 4 };
-else if (rand < 0.055 && biome !== BIOMES.DESERT && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'rock', 1);
+if (rand < 0.028) feature = { type: 'stone', health: 12 };
+else if (rand < 0.0445 && biome !== BIOMES.DESERT && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'rock', 1);
 // Одинокие деревья саванны
-if (biome === BIOMES.SAVANNA && rand > 0.95 && rand < 0.965) feature = { type: 'tree', health: 3 };
-if (rand > 0.93 && rand < 0.95 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 40, ty * TILE_SIZE + 40, 'carrot', 1);
+if (biome === BIOMES.SAVANNA && rand > 0.95 && rand < 0.9665) feature = { type: 'tree', health: 24 };
+if (rand > 0.93 && rand < 0.94 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 40, ty * TILE_SIZE + 40, 'carrot', 1);
+// Сельхозкультуры равнин: кукурузные стебли и пшеница (ломаются как куст)
+if (biome !== BIOMES.DESERT) { if (rand > 0.06 && rand < 0.0685) feature = { type: 'corn_stalk', health: 2 }; else if (rand >= 0.085 && rand < 0.0975) feature = { type: 'wheat_plant', health: 2 }; }
 }
-else if (biome === BIOMES.TUNDRA) { if (rand > 0.85 && rand < 0.88 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 40, ty * TILE_SIZE + 40, 'wildberries', 1); }
-if (!feature && !isWaterBiome(biome) && biome !== BIOMES.DESERT && biome !== BIOMES.BEACH_SAND && biome !== BIOMES.BEACH_CLAY && biome !== BIOMES.SWAMP) { if (rand > 0.40 && rand < 0.48) feature = { type: 'bush', health: 2 }; }
+else if (biome === BIOMES.TUNDRA) { if (rand > 0.85 && rand < 0.865 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 40, ty * TILE_SIZE + 40, 'wildberries', 1); }
+if (!feature && !isWaterBiome(biome) && biome !== BIOMES.DESERT && biome !== BIOMES.BEACH_SAND && biome !== BIOMES.BEACH_CLAY && biome !== BIOMES.SWAMP) { if (rand > 0.40 && rand < 0.448) feature = { type: 'bush', health: 2 }; }
+// Картофель растёт на всей суше, кроме тундры, пустыни и пляжей (реже моркови)
+if (!isWaterBiome(biome) && biome !== BIOMES.TUNDRA && biome !== BIOMES.DESERT && biome !== BIOMES.BEACH_SAND && biome !== BIOMES.BEACH_CLAY && rand > 0.9665 && rand < 0.9765 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 40, ty * TILE_SIZE + 40, 'potato', 1);
 // --- Геология (порт «происхождения коры» из TERRAFORGE) ---
 // Магматические пояса -> медь/железо/сера; осадочные бассейны -> уголь;
 // интрузивные кратоны -> олово. Руда образует «горнорудные районы».
 if (!feature && !isWaterBiome(biome) && biome !== BIOMES.BEACH_SAND && biome !== BIOMES.BEACH_CLAY) {
 let geo = WorldGen.getGeologyAt(tx, ty);
-if (geo === WorldGen.G_MAG) { if (rand < 0.085) feature = { type: 'copper_ore', health: 4 }; else if (rand < 0.135) feature = { type: 'iron_ore', health: 5 }; else if (rand < 0.165) feature = { type: 'sulfur_ore', health: 3 }; }
-else if (geo === WorldGen.G_SED) { if (rand < 0.075) feature = { type: 'coal_ore', health: 3 }; }
-else if (geo === WorldGen.G_INT) { if (rand < 0.06) feature = { type: 'tin_ore', health: 3 }; }
+if (geo === WorldGen.G_MAG) { if (rand > 0.20 && rand < 0.228) feature = { type: 'copper_ore', health: 18 }; else if (rand >= 0.228 && rand < 0.245) feature = { type: 'iron_ore', health: 24 }; else if (rand >= 0.245 && rand < 0.255) feature = { type: 'sulfur_ore', health: 18 }; }
+else if (geo === WorldGen.G_SED) { if (rand > 0.20 && rand < 0.225) feature = { type: 'coal_ore', health: 12 }; }
+else if (geo === WorldGen.G_INT) { if (rand > 0.20 && rand < 0.220) feature = { type: 'tin_ore', health: 18 }; }
 }
 setTileFeature(key, feature, false); return feature;
 }
@@ -634,6 +780,21 @@ player.currentDimension = 'surface'; if (!isMultiplayerMode) { spawnFloorItem(40
 function getGridArrayByType(type) { if (type === 'inventory') return inventory; if (type === 'crafting') return craftingGrid; if (type === 'hotbar') return hotbar; if (type === 'chest') return currentChestTile ? currentChestTile.itemSlots : null; return null; }
 function addItemToInventory(name, count, durability) { let isTool = name.toLowerCase().includes('axe') || name.toLowerCase().includes('pickaxe') || name.toLowerCase().includes('shovel') || name.toLowerCase().includes('spear') || name.toLowerCase().includes('knife') || name.toLowerCase().includes('bow') || name.toLowerCase().includes('musket') || name.toLowerCase().includes('spindle'); if (!isTool || durability === undefined) { for (let i = 0; i < hotbar.length; i++) { if (hotbar[i] && hotbar[i].name === name) { hotbar[i].count += count; requestUiUpdate(); return true; } } for (let i = 0; i < inventory.length; i++) { if (inventory[i] && inventory[i].name === name) { inventory[i].count += count; requestUiUpdate(); return true; } } } for (let i = 0; i < hotbar.length; i++) { if (!hotbar[i]) { hotbar[i] = { name: name, count: count }; if (durability !== undefined) hotbar[i].durability = durability; requestUiUpdate(); return true; } } for (let i = 0; i < inventory.length; i++) { if (!inventory[i]) { inventory[i] = { name: name, count: count }; if (durability !== undefined) inventory[i].durability = durability; requestUiUpdate(); return true; } } return false; }
 function getActiveTool(toolType) { let t = toolType.toUpperCase(); let active = hotbar[activeHotbarIndex]; if (!active) return null; let itemName = active.name.toUpperCase().trim(); let isMatch = false; if (t === 'AXE') isMatch = itemName.endsWith('AXE') && !itemName.includes('PICKAXE'); else if (t === 'PICKAXE') isMatch = itemName.includes('PICKAXE'); else if (t === 'SHOVEL') isMatch = itemName.endsWith('SHOVEL'); if (isMatch) return { slot: active, grid: hotbar, index: activeHotbarIndex }; return null; }
+// ===== РЕБАЛАНС ИНСТРУМЕНТОВ (v2): урон по тирам вместо 1 ед. за удар =====
+// Топор: камень 3 / медь 4 / бронза 6 / железо 8 урона — дерево (24 HP) падает за 8/6/4/3 удара.
+// Кирка: камень 2 / медь 3 / бронза 4 / железо 6 урона — камень (12 HP) добывается за 6/4/3/2 удара.
+const AXE_TIER_DAMAGE = { stone: 3, copper: 4, bronze: 6, iron: 8 };
+const PICKAXE_TIER_DAMAGE = { stone: 2, copper: 3, bronze: 4, iron: 6 };
+function getToolTier(tr) { let n = tr.slot.name.toUpperCase(); if (n.includes('IRON')) return 'iron'; if (n.includes('BRONZE')) return 'bronze'; if (n.includes('COPPER')) return 'copper'; return 'stone'; }
+function getAxeDamage(tr) { return AXE_TIER_DAMAGE[getToolTier(tr)]; }
+function getPickaxeDamage(tr) { return PICKAXE_TIER_DAMAGE[getToolTier(tr)]; }
+// Каменная и медная кирки добывают только камень, уголь, медную и оловянную руду.
+// Железная руда и сера требуют бронзовую кирку или железную.
+function canPickaxeMine(tr, featureType) { if (featureType !== 'iron_ore' && featureType !== 'sulfur_ore') return true; let t = getToolTier(tr); return t === 'bronze' || t === 'iron'; }
+// ===== HP построек игрока: ломаются топором (с дропом) или оружием (без дропа) =====
+const OBJECT_HP = { placed_log: 100, brick_wall: 200, chest: 50, furnace: 50, brick_furnace: 50, loom: 50, bed: 50, door: 50, pot: 50 };
+const PLAYER_OBJECT_TYPES = Object.keys(OBJECT_HP);
+function normalizeObjectHp(f) { if (f.health === undefined || f.health === null) f.health = OBJECT_HP[f.type]; return f.health; }
 function getActiveWeapon() { let active = hotbar[activeHotbarIndex]; if (!active) return { name: 'BARE HANDS', slot: null }; let name = active.name.toUpperCase(); if (name.includes('SPEAR') || name.includes('KNIFE') || name.includes('BOW') || name.includes('MUSKET')) return { name: name, slot: active }; return { name: 'BARE HANDS', slot: null }; }
 function rollToolBreak(toolRef) { if (!toolRef || !toolRef.slot || toolRef.slot.durability === undefined) return false; toolRef.slot.durability--; if (toolRef.slot.durability <= 0) { const bn = toolRef.slot.name; toolRef.grid[toolRef.index] = null; SoundManager.play('break_tool'); showNotification(`${bn.toUpperCase()} BROKE!`); requestUiUpdate(); return true; } requestUiUpdate(); return false; }
 function updateCraftingCheck() { craftOutput = null; const gn = craftingGrid.map(s => s ? s.name.toLowerCase() : ""); const ar = ['rock','rock','','rock','stick','','','stick','']; const pr = ['rock','rock','rock','','stick','','','stick','']; const sr = ['','rock','','','stick','','','stick','']; const spr = ['','','','stick','','','rock','stick','']; const kr = ['','rock','','','stick','','','','']; const br = ['','','','stick','stick','stick','sinew','sinew','sinew']; const arr = ['stick','stick','stick','stick','rock','stick','stick','stick','stick']; const fr = ['rock','rock','rock','rock','','rock','mud','mud','mud']; const rr = ['','','','','','','log','log','log']; const dr = ['log','','','log','','','','','']; const bwr = ['brick','brick','','brick','brick','','','','']; const bfr = ['brick wall','brick wall','brick wall','brick','','brick','brick','brick','brick']; const bur = ['gunpowder','gunpowder','gunpowder','gunpowder','copper ingot','gunpowder','gunpowder','gunpowder','gunpowder']; const mr = ['','iron ingot','','','iron ingot','','log','iron ingot','']; const ca = ['copper ingot','copper ingot','','copper ingot','stick','','','stick','']; const cp = ['copper ingot','copper ingot','copper ingot','','stick','','','stick','']; const cs = ['','copper ingot','','','stick','','','stick','']; const ba = ['bronze ingot','bronze ingot','','bronze ingot','stick','','','stick','']; const bp = ['bronze ingot','bronze ingot','bronze ingot','','stick','','','stick','']; const bs = ['','bronze ingot','','','stick','','','stick','']; const ia = ['iron ingot','iron ingot','','iron ingot','stick','','','stick','']; const ip = ['iron ingot','iron ingot','iron ingot','','stick','','','stick','']; const is = ['','iron ingot','','','stick','','','stick','']; const csp = ['','','','stick','','','copper ingot','stick','']; const ck = ['','copper ingot','','','stick','','','','']; const bsp = ['','','','stick','','','bronze ingot','stick','']; const bk = ['','bronze ingot','','','stick','','','','']; const isp = ['','','','stick','','','iron ingot','stick','']; const ik = ['','iron ingot','','','stick','','','','']; const spR = ['','','','stick','stick','stick','','','']; const loomR = ['','stick','','stick','log','stick','log','','log']; const bedR = ['log','log','log','cloth','cloth','cloth','','','']; const cvr = ['', 'clay', '', 'clay', 'clay', 'clay', '', 'clay', '']; const btr = ['', 'glass', '', '', 'glass', '', '', '', ''];
@@ -651,8 +812,8 @@ function updateArmorUi() { const el = document.getElementById('armorSlot'); if (
 function executeAutoCraft(recipe) { if (recipe.toolRequired) { let hasTool = false; const ca = (arr) => arr.forEach(s => { if (s && s.name.toLowerCase() === recipe.toolRequired.toLowerCase()) hasTool = true; }); ca(hotbar); ca(inventory); if (!hasTool) { SoundManager.play('error'); showNotification(`Требуется: ${recipe.toolRequired.toUpperCase()}`); return; } } let req = { ...recipe.ingredients }; let acc = {}; const ac = (arr) => { arr.forEach(s => { if (s) { let n = s.name.toLowerCase(); acc[n] = (acc[n] || 0) + s.count; } }); }; ac(hotbar); ac(inventory);
 // Поддержка ингредиентов-алиасов вида 'apple|wildberries|carrot' (любой из списка)
 for (let key in req) { if (key.includes('|')) { let alts = key.split('|'); let have = alts.reduce((s, a) => s + (acc[a] || 0), 0); if (have < req[key]) { SoundManager.play('error'); showNotification(`Не хватает: ${req[key]}x (ЛЮБОЙ ИЗ: ${alts.map(a => a.toUpperCase()).join(' / ')})`); return; } } else if ((acc[key] || 0) < req[key]) { SoundManager.play('error'); showNotification(`Не хватает: ${req[key]}x ${key.toUpperCase()}`); return; } }
-const si = (arr) => { arr.forEach((s, idx) => { if (s) { let n = s.name.toLowerCase(); for (let key in req) { let alts = key.includes('|') ? key.split('|') : [key]; if (alts.includes(n) && req[key] > 0) { if (s.count > req[key]) { s.count -= req[key]; req[key] = 0; } else { req[key] -= s.count; arr[idx] = null; } } } } }); }; si(hotbar); si(inventory); addItemToInventory(recipe.name, recipe.outputCount || 1); SoundManager.play('craft'); showNotification(`Создано: ${recipe.name}!`); updateCraftingCheck(); requestUiUpdate(); }
-function buildRecipeBook() { const c = document.getElementById('recipeBookGrid'); c.innerHTML = ''; const si = document.getElementById('recipeSearchInput'); const q = si ? si.value.trim().toLowerCase() : ''; const matched = RECIPES.filter(r => { if (!q) return true; if (r.name.toLowerCase().includes(q)) return true; if (r.toolRequired && r.toolRequired.toLowerCase().includes(q)) return true; return Object.keys(r.ingredients).some(ing => ing.includes(q)); }); matched.forEach(r => { let rs = document.createElement('div'); rs.className = 'recipe-slot'; let it = TextureManager.get('items', r.name.toLowerCase().replace(/ /g, '_')); if (it) { rs.style.backgroundImage = `url('${it.src}')`; rs.classList.add('has-texture'); let te = document.createElement('span'); te.className = 'item-text'; te.innerText = r.name; rs.appendChild(te); } else { rs.innerText = r.name; } rs.title = 'Requires: ' + Object.entries(r.ingredients).map(([k, v]) => v + 'x ' + (k.includes('|') ? '(ANY OF: ' + k.split('|').map(a => a.toUpperCase()).join(' / ') + ')' : k.toUpperCase())).join(', ') + (r.toolRequired ? ' (tool: ' + r.toolRequired.toUpperCase() + ')' : ''); rs.addEventListener('click', () => executeAutoCraft(r)); c.appendChild(rs); }); const nr = document.getElementById('recipeNoResults'); if (nr) nr.style.display = matched.length ? 'none' : 'block'; }
+const si = (arr) => { arr.forEach((s, idx) => { if (s) { let n = s.name.toLowerCase(); for (let key in req) { let alts = key.includes('|') ? key.split('|') : [key]; if (alts.includes(n) && req[key] > 0) { if (s.count > req[key]) { s.count -= req[key]; req[key] = 0; } else { req[key] -= s.count; arr[idx] = null; } } } } }); }; si(hotbar); si(inventory); if (recipe.returnItem && !addItemToInventory(recipe.returnItem, 1)) spawnFloorItem(player.x, player.y, recipe.returnItem.toLowerCase(), 1); addItemToInventory(recipe.name, recipe.outputCount || 1); SoundManager.play('craft'); showNotification(`Создано: ${recipe.name}!`); updateCraftingCheck(); requestUiUpdate(); }
+function buildRecipeBook() { const c = document.getElementById('recipeBookGrid'); c.innerHTML = ''; const si = document.getElementById('recipeSearchInput'); const q = si ? si.value.trim().toLowerCase() : ''; const matched = RECIPES.filter(r => { if (!q) return true; if (r.name.toLowerCase().includes(q)) return true; if (r.toolRequired && r.toolRequired.toLowerCase().includes(q)) return true; return Object.keys(r.ingredients).some(ing => ing.includes(q)); }); matched.forEach(r => { let rs = document.createElement('div'); rs.className = 'recipe-slot'; let it = TextureManager.get('items', r.name.toLowerCase().replace(/ /g, '_')); if (it) { rs.style.backgroundImage = `url('${it.src}')`; rs.classList.add('has-texture'); let te = document.createElement('span'); te.className = 'item-text'; te.innerText = r.name; rs.appendChild(te); } else { rs.innerText = r.name; } rs.title = 'Requires: ' + Object.entries(r.ingredients).map(([k, v]) => v + 'x ' + (k.includes('|') ? '(ANY OF: ' + k.split('|').map(a => a.toUpperCase()).join(' / ') + ')' : k.toUpperCase())).join(', ') + (r.toolRequired ? ' (tool: ' + r.toolRequired.toUpperCase() + ')' : '') + (r.returnItem ? ' (returns: ' + r.returnItem.toUpperCase() + ')' : ''); rs.addEventListener('click', () => executeAutoCraft(r)); c.appendChild(rs); }); const nr = document.getElementById('recipeNoResults'); if (nr) nr.style.display = matched.length ? 'none' : 'block'; }
 document.getElementById('recipeSearchInput').addEventListener('input', () => buildRecipeBook());
 function buildUiGrids() { const cs = (id, sz, tp) => { const t = document.getElementById(id); t.innerHTML = ''; for (let i = 0; i < sz; i++) { let s = document.createElement('div'); s.className = 'slot'; s.dataset.index = i; s.dataset.type = tp; s.addEventListener('mousedown', onSlotMouseDown); s.addEventListener('touchstart', onSlotTouchStart); s.addEventListener('contextmenu', e => e.preventDefault()); t.appendChild(s); } }; cs('inventoryGrid', 27, 'inventory'); cs('craftingGrid', 9, 'crafting'); cs('hotbarGrid', 9, 'hotbar'); cs('chestGrid', 9, 'chest'); let aS = document.getElementById('armorSlot'); aS.addEventListener('mousedown', onArmorSlotMouseDown); aS.addEventListener('touchstart', onArmorSlotTouchStart); aS.addEventListener('contextmenu', e => e.preventDefault()); let os = document.getElementById('craftOutputSlot'); os.dataset.type = 'output'; os.addEventListener('mousedown', onSlotMouseDown); os.addEventListener('touchstart', onSlotTouchStart); os.addEventListener('contextmenu', e => e.preventDefault()); document.querySelectorAll('[data-furnace]').forEach(s => { s.addEventListener('mousedown', onFurnaceSlotMouseDown); s.addEventListener('touchstart', onFurnaceSlotTouchStart); s.addEventListener('contextmenu', e => e.preventDefault()); }); document.querySelectorAll('[data-bfurnace]').forEach(s => { s.addEventListener('mousedown', onBrickFurnaceSlotMouseDown); s.addEventListener('touchstart', onBrickFurnaceSlotTouchStart); s.addEventListener('contextmenu', e => e.preventDefault()); }); document.querySelectorAll('[data-loom]').forEach(s => { s.addEventListener('mousedown', onLoomSlotMouseDown); s.addEventListener('touchstart', onLoomSlotTouchStart); s.addEventListener('contextmenu', e => e.preventDefault()); }); buildRecipeBook(); }
 function updateUiPanels() { const sgs = (sel, ga) => { const sl = document.querySelectorAll(sel); sl.forEach((s, idx) => { s.innerHTML = ''; let i = ga[idx]; if (i) { let it = TextureManager.get('items', i.name.toLowerCase().replace(/ /g, '_')); if (it) { s.classList.add('has-texture'); s.style.backgroundImage = `url('${it.src}')`; let d = i.durability !== undefined ? ` [${i.durability}]` : ''; if(d) { let de = document.createElement('span'); de.className = 'item-text'; de.innerText = d; s.appendChild(de); } } else { s.classList.remove('has-texture'); s.style.backgroundImage = ''; let d = i.durability !== undefined ? ` [${i.durability}]` : ''; s.innerText = i.name.toUpperCase() + d; } let ce = document.createElement('span'); ce.className = 'count'; ce.innerText = i.count; s.appendChild(ce); } else { s.classList.remove('has-texture'); s.style.backgroundImage = ''; } if (sel.includes('hotbar')) { if (idx === activeHotbarIndex) { s.style.border = '2px solid #eab308'; s.style.boxShadow = '0 0 6px rgba(234,179,8,0.6)'; } else { s.style.border = '2px solid #555'; s.style.boxShadow = 'none'; } } }); }; sgs('#inventoryGrid .slot', inventory); sgs('#craftingGrid .slot', craftingGrid); sgs('#hotbarGrid .slot', hotbar); sgs('#chestGrid .slot', currentChestTile ? currentChestTile.itemSlots : []); updateArmorUi(); renderCraftOutputSlot(); updateFloatingCursorElement(); if (document.getElementById('scoreValue')) { document.getElementById('scoreValue').innerText = Math.floor(player.score); } }
@@ -727,10 +888,11 @@ function interactWithPot(f, key, tx, ty) {
     if (!f.crop) {
         let tr = getActiveTool('AXE');
         if (tr) {
+            normalizeObjectHp(f);
             player.attackCooldown = 0.6;
             triggerSwing(1);
             SoundManager.play('tree_hit');
-            f.health--;
+            f.health -= getAxeDamage(tr);
             addTileShake(tx, ty);
             spawnHitParticles(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'pot');
             if (f.health <= 0) {
@@ -752,7 +914,7 @@ function interactWithPot(f, key, tx, ty) {
     } else if (nm === 'fired clay vessel with water') {
         showNotification("Сначала посадите растение!");
     } else {
-        showNotification("Пустой горшок. Посадите морковь или дикие ягоды (ЛКМ).");
+        showNotification("Пустой горшок. Посадите морковь, картофель или дикие ягоды (ЛКМ).");
     }
 }
 
@@ -802,9 +964,10 @@ return;
 }
 }
 }
-// Проверка удара по животным
+// Проверка удара по животным (только в текущем измерении: паук из пещеры не бьётся с поверхности)
 for (let i = 0; i < animals.length; i++) {
 let a = animals[i];
+if ((a.dim || 'surface') !== player.currentDimension) continue;
 let aX = a.renderX !== undefined ? a.renderX : a.x;
 let aY = a.renderY !== undefined ? a.renderY : a.y;
 let dm = Math.hypot(aX - mx, aY - my);
@@ -836,14 +999,41 @@ return;
 }
 let tx = Math.floor(mx / TILE_SIZE); let ty = Math.floor(my / TILE_SIZE); let dx = mx - player.x; let dy = my - player.y; let dist = Math.sqrt(dx*dx + dy*dy); if (dist > TILE_SIZE * 2.5) { SoundManager.play('error'); showNotification("Слишком далеко!"); return; } let key = getTileKey(tx, ty); let feature = worldModifications.get(key);
 if (feature) {
+// ОРУЖИЕ против построек игрока: копьё/нож ломают их БЕЗ ДРОПА (уничтоженный сундук высыпает содержимое)
+if (PLAYER_OBJECT_TYPES.includes(feature.type) && weapon.slot) {
+let wS = WEAPON_STATS[weapon.name] || WEAPON_STATS['BARE HANDS'];
+normalizeObjectHp(feature);
+player.attackCooldown = wS.cooldown;
+triggerSwing(1); SoundManager.play('hit');
+feature.health -= wS.damage;
+addTileShake(tx, ty);
+spawnHitParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, feature.type);
+rollToolBreak({ slot: weapon.slot, grid: hotbar, index: activeHotbarIndex });
+if (feature.health <= 0) {
+spawnBreakParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, feature.type);
+SoundManager.play(feature.type === 'brick_wall' || feature.type === 'furnace' || feature.type === 'brick_furnace' ? 'stone_break' : 'tree_break');
+// содержимое сундука выпадает, сама постройка — без дропа
+if (feature.type === 'chest' && !isMultiplayerMode) { (feature.itemSlots || []).forEach(chs => { if (chs) spawnFloorItem(tx*TILE_SIZE + 32, ty*TILE_SIZE + 32, chs.name.toLowerCase(), chs.count); }); }
+worldModifications.set(key, null);
+registerMachine(key, null);
+if (isMultiplayerMode && !isIncomingSync && socket) socket.emit('tile_modify', { key: key, value: null, noDrop: true });
+showNotification("Постройка разрушена оружием — БЕЗ ДРОПА!");
+} else {
+showNotification(`Удар по постройке: -${wS.damage} HP (осталось ${feature.health})`);
+}
+requestUiUpdate();
+return;
+}
 // Горшок: ЛКМ — посадить / полить / собрать урожай; топором — сломать пустой горшок
 if (feature.type === 'pot') { interactWithPot(feature, key, tx, ty); return; }
 // Тайл уже выкопан лопатой: ресурс истощён, копать второй раз нельзя
 if (feature.type === 'dug') { SoundManager.play('error'); showNotification("Здесь уже копали — тайл истощён!"); return; }
-if (feature.type === 'tree') { let tr = getActiveTool('AXE'); if (tr) { player.attackCooldown = 0.6; triggerSwing(1); SoundManager.play('tree_hit'); feature.health--; addTileShake(tx, ty); spawnHitParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, 'tree'); if (feature.health <= 0) { player.score += 15; spawnBreakParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, 'tree'); SoundManager.play('tree_break'); setTileFeature(key, null); if (!isMultiplayerMode) { let ld = Math.floor(Math.random() * 3) + 1; spawnFloorItem(tx*TILE_SIZE + 32, ty*TILE_SIZE + 32, 'log', ld); if (Math.random() < 0.25) spawnFloorItem(tx*TILE_SIZE + 16, ty*TILE_SIZE + 48, 'stick', 1); } } rollToolBreak(tr); requestUiUpdate(); } else { SoundManager.play('error'); showNotification("Выберите ТОПОР!"); } }
-else if (feature.type === 'stone' || feature.type === 'coal_ore' || feature.type === 'copper_ore' || feature.type === 'tin_ore' || feature.type === 'iron_ore' || feature.type === 'sulfur_ore') { let tr = getActiveTool('PICKAXE'); if (tr) { player.attackCooldown = 0.6; triggerSwing(1); SoundManager.play('stone_hit'); feature.health--; addTileShake(tx, ty); spawnHitParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, feature.type); if (feature.health <= 0) { player.score += 15; spawnBreakParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, feature.type); SoundManager.play('stone_break'); setTileFeature(key, null); if (!isMultiplayerMode) { let drop = 'rock'; if(feature.type === 'coal_ore') drop = 'coal'; else if(feature.type === 'copper_ore') drop = 'copper ore'; else if(feature.type === 'tin_ore') drop = 'tin ore'; else if(feature.type === 'iron_ore') drop = 'iron ore'; else if(feature.type === 'sulfur_ore') drop = 'sulfur'; spawnFloorItem(tx*TILE_SIZE + 32, ty*TILE_SIZE + 32, drop, feature.type === 'stone' ? 3 : 1); } } rollToolBreak(tr); requestUiUpdate(); } else { SoundManager.play('error'); showNotification("Выберите КИРКУ!"); } }
-else if (feature.type === 'placed_log' || feature.type === 'door' || feature.type === 'brick_wall' || feature.type === 'bed' || feature.type === 'loom' || feature.type === 'chest') { let tr = getActiveTool('AXE'); if (tr) { player.attackCooldown = 0.6; triggerSwing(1); SoundManager.play(feature.type === 'brick_wall' ? 'stone_hit' : 'tree_hit'); feature.health--; addTileShake(tx, ty); spawnHitParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, feature.type); if (feature.health <= 0) { spawnBreakParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, feature.type); SoundManager.play(feature.type === 'brick_wall' ? 'stone_break' : 'tree_break'); setTileFeature(key, null); if (!isMultiplayerMode) { if(feature.type === 'placed_log') spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'log', 1); else if(feature.type === 'door') spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'log', 2); else if(feature.type === 'bed') spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'bed', 1); else if(feature.type === 'loom') spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'loom', 1); else if(feature.type === 'brick_wall') spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'brick wall', 1); else if(feature.type === 'chest') { spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'chest', 1); (feature.itemSlots || []).forEach(chs => { if (chs) spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, chs.name.toLowerCase(), chs.count); }); } } } rollToolBreak(tr); requestUiUpdate(); } else { SoundManager.play('error'); showNotification("Выберите ТОПОР!"); } }
+if (feature.type === 'tree') { let tr = getActiveTool('AXE'); if (tr) { player.attackCooldown = 0.6; triggerSwing(1); SoundManager.play('tree_hit'); feature.health -= getAxeDamage(tr); addTileShake(tx, ty); spawnHitParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, 'tree'); if (feature.health <= 0) { player.score += 15; spawnBreakParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, 'tree'); SoundManager.play('tree_break'); setTileFeature(key, null); if (!isMultiplayerMode) { let ld = Math.floor(Math.random() * 3) + 1; spawnFloorItem(tx*TILE_SIZE + 32, ty*TILE_SIZE + 32, 'log', ld); if (Math.random() < 0.25) spawnFloorItem(tx*TILE_SIZE + 16, ty*TILE_SIZE + 48, 'stick', 1); } } rollToolBreak(tr); requestUiUpdate(); } else { SoundManager.play('error'); showNotification("Выберите ТОПОР!"); } }
+else if (feature.type === 'stone' || feature.type === 'coal_ore' || feature.type === 'copper_ore' || feature.type === 'tin_ore' || feature.type === 'iron_ore' || feature.type === 'sulfur_ore') { let tr = getActiveTool('PICKAXE'); if (tr) { if (!canPickaxeMine(tr, feature.type)) { SoundManager.play('error'); showNotification("ЖЕЛЕЗНАЯ РУДА И СЕРА: нужна БРОНЗОВАЯ кирка (или железная)!"); return; } player.attackCooldown = 0.6; triggerSwing(1); SoundManager.play('stone_hit'); feature.health -= getPickaxeDamage(tr); addTileShake(tx, ty); spawnHitParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, feature.type); if (feature.health <= 0) { player.score += 15; spawnBreakParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, feature.type); SoundManager.play('stone_break'); setTileFeature(key, null); if (!isMultiplayerMode) { let drop = 'rock'; if(feature.type === 'coal_ore') drop = 'coal'; else if(feature.type === 'copper_ore') drop = 'copper ore'; else if(feature.type === 'tin_ore') drop = 'tin ore'; else if(feature.type === 'iron_ore') drop = 'iron ore'; else if(feature.type === 'sulfur_ore') drop = 'sulfur'; spawnFloorItem(tx*TILE_SIZE + 32, ty*TILE_SIZE + 32, drop, feature.type === 'stone' ? 3 : 1); } } rollToolBreak(tr); requestUiUpdate(); } else { SoundManager.play('error'); showNotification("Выберите КИРКУ!"); } }
+else if (feature.type === 'placed_log' || feature.type === 'door' || feature.type === 'brick_wall' || feature.type === 'bed' || feature.type === 'loom' || feature.type === 'chest') { let tr = getActiveTool('AXE'); if (tr) { normalizeObjectHp(feature); player.attackCooldown = 0.6; triggerSwing(1); SoundManager.play(feature.type === 'brick_wall' ? 'stone_hit' : 'tree_hit'); feature.health -= getAxeDamage(tr); addTileShake(tx, ty); spawnHitParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, feature.type); if (feature.health <= 0) { spawnBreakParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, feature.type); SoundManager.play(feature.type === 'brick_wall' ? 'stone_break' : 'tree_break'); setTileFeature(key, null); if (!isMultiplayerMode) { if(feature.type === 'placed_log') spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'log', 1); else if(feature.type === 'door') spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'log', 2); else if(feature.type === 'bed') spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'bed', 1); else if(feature.type === 'loom') spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'loom', 1); else if(feature.type === 'brick_wall') spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'brick wall', 1); else if(feature.type === 'chest') { spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'chest', 1); (feature.itemSlots || []).forEach(chs => { if (chs) spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, chs.name.toLowerCase(), chs.count); }); } } } rollToolBreak(tr); requestUiUpdate(); } else { SoundManager.play('error'); showNotification("Выберите ТОПОР!"); } }
 else if (feature.type === 'bush') { player.attackCooldown = 0.4; triggerSwing(1); SoundManager.play('bush_hit'); feature.health--; addTileShake(tx, ty); spawnHitParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, 'bush'); if (feature.health <= 0) { player.score += 5; spawnBreakParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, 'bush'); setTileFeature(key, null); if (!isMultiplayerMode) { let sd = Math.floor(Math.random() * 3) + 1; spawnFloorItem(tx*TILE_SIZE + 32, ty*TILE_SIZE + 32, 'stick', sd); if (Math.random() < 0.20) spawnFloorItem(tx*TILE_SIZE + 32, ty*TILE_SIZE + 32, 'wildberries', 1); } } requestUiUpdate(); }
+else if (feature.type === 'corn_stalk') { player.attackCooldown = 0.4; triggerSwing(1); SoundManager.play('bush_hit'); feature.health--; addTileShake(tx, ty); spawnHitParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, 'corn_stalk'); if (feature.health <= 0) { player.score += 5; spawnBreakParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, 'corn_stalk'); setTileFeature(key, null); if (!isMultiplayerMode) { let cd = Math.floor(Math.random() * 3) + 1; spawnFloorItem(tx*TILE_SIZE + 32, ty*TILE_SIZE + 32, 'corn', cd); } } requestUiUpdate(); }
+else if (feature.type === 'wheat_plant') { player.attackCooldown = 0.4; triggerSwing(1); SoundManager.play('bush_hit'); feature.health--; addTileShake(tx, ty); spawnHitParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, 'wheat_plant'); if (feature.health <= 0) { player.score += 5; spawnBreakParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, 'wheat_plant'); setTileFeature(key, null); if (!isMultiplayerMode) { let wd = Math.floor(Math.random() * 3) + 1; spawnFloorItem(tx*TILE_SIZE + 32, ty*TILE_SIZE + 32, 'wheat', wd); } } requestUiUpdate(); }
 else if (feature.type === 'seaweed_plant') { player.attackCooldown = 0.4; triggerSwing(1); SoundManager.play('bush_hit'); feature.health--; addTileShake(tx, ty); spawnHitParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, 'seaweed_plant'); if (feature.health <= 0) { player.score += 5; spawnBreakParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, 'seaweed_plant'); setTileFeature(key, null); if (!isMultiplayerMode) spawnFloorItem(tx*TILE_SIZE + 32, ty*TILE_SIZE + 32, 'seaweed', 1); } requestUiUpdate(); }
 } else {
 let tr = getActiveTool('SHOVEL'); if (tr) { player.attackCooldown = 0.6; triggerSwing(1); SoundManager.play('dig'); let bio = getBiomeAt(tx, ty); if (player.currentDimension === 'surface' && bio === BIOMES.BEACH_SAND) { setTileFeature(key, { type: 'dug', resource: 'sand' }); if (!isMultiplayerMode) spawnFloorItem(mx, my, 'sand', 1); spawnHitParticles(mx, my, 'sulfur_ore'); rollToolBreak(tr); showNotification("Выкопан песок (1). Тайл истощён!"); } else if (player.currentDimension === 'surface' && bio === BIOMES.BEACH_CLAY) { setTileFeature(key, { type: 'dug', resource: 'clay' }); if (!isMultiplayerMode) spawnFloorItem(mx, my, 'clay', 1); spawnHitParticles(mx, my, 'iron_ore'); rollToolBreak(tr); showNotification("Выкопана глина (1). Тайл истощён!"); } else if (player.currentDimension === 'surface' && !isWaterBiome(bio) && bio !== BIOMES.DESERT) { setTileFeature(key, { type: 'dug', resource: 'mud' }); if (!isMultiplayerMode) spawnFloorItem(mx, my, 'mud', 1); spawnHitParticles(mx, my, 'placed_log'); rollToolBreak(tr); showNotification("Выкопана грязь (1). Тайл истощён!"); } else showNotification("Здесь нет грязи!"); }
@@ -886,8 +1076,8 @@ if (ai && ['log', 'primitive furnace', 'raft', 'door', 'brick wall', 'brick furn
 if (player.currentDimension === 'cave') { SoundManager.play('error'); showNotification("Слишком плотно!"); return; } let dx = mx - player.x; let dy = my - player.y; if (Math.sqrt(dx*dx + dy*dy) > TILE_SIZE * 3) { SoundManager.play('error'); showNotification("Слишком далеко!"); return; } let nm = ai.name.toLowerCase();
 if (nm === 'raft') { if (isWaterBiome(cb)) { if (!player.onRaft) { player.onRaft = true; ai.count--; if (ai.count <= 0) hotbar[activeHotbarIndex] = null; triggerSwing(0.7); SoundManager.play('place'); requestUiUpdate(); showNotification("Плот спущен!"); } else showNotification("Вы уже на плоту!"); return; } else { SoundManager.play('error'); showNotification("Плот нужен на воде!"); return; } }
 if (!ef) {
-if (nm === 'log') setTileFeature(key, { type: 'placed_log', health: 3 }); else if (nm === 'door') setTileFeature(key, { type: 'door', health: 2 }); else if (nm === 'brick wall') setTileFeature(key, { type: 'brick_wall', health: 5 }); else if (nm === 'primitive furnace') setTileFeature(key, { type: 'furnace', cookProgress: 0, itemSlot: null, fuelSlot: null, resultSlot: null }); else if (nm === 'brick furnace') setTileFeature(key, { type: 'brick_furnace', cookProgress: [0,0,0], itemSlots: [null,null,null], fuelSlot: null, resultSlots: [null,null,null] }); else if (nm === 'loom') setTileFeature(key, { type: 'loom', itemSlot: null, resultSlot: null, progress: 0, health: 3 }); else if (nm === 'bed') setTileFeature(key, { type: 'bed', health: 2 }); else if (nm === 'chest') setTileFeature(key, { type: 'chest', itemSlots: [null, null, null, null, null, null, null, null, null], health: 3 });
-else if (nm === 'pot') setTileFeature(key, { type: 'pot', crop: null, growth: 0, water: 0, health: 2 });
+if (nm === 'log') setTileFeature(key, { type: 'placed_log', health: 100 }); else if (nm === 'door') setTileFeature(key, { type: 'door', health: 50 }); else if (nm === 'brick wall') setTileFeature(key, { type: 'brick_wall', health: 200 }); else if (nm === 'primitive furnace') setTileFeature(key, { type: 'furnace', cookProgress: 0, itemSlot: null, fuelSlot: null, resultSlot: null, health: 50 }); else if (nm === 'brick furnace') setTileFeature(key, { type: 'brick_furnace', cookProgress: [0,0,0], itemSlots: [null,null,null], fuelSlot: null, resultSlots: [null,null,null], health: 50 }); else if (nm === 'loom') setTileFeature(key, { type: 'loom', itemSlot: null, resultSlot: null, progress: 0, health: 50 }); else if (nm === 'bed') setTileFeature(key, { type: 'bed', health: 50 }); else if (nm === 'chest') setTileFeature(key, { type: 'chest', itemSlots: [null, null, null, null, null, null, null, null, null], health: 50 });
+else if (nm === 'pot') setTileFeature(key, { type: 'pot', crop: null, growth: 0, water: 0, health: 50 });
 ai.count--; if (ai.count <= 0) hotbar[activeHotbarIndex] = null;
 triggerSwing(0.7); SoundManager.play('place');
 requestUiUpdate(); showNotification(`Построено: ${nm.toUpperCase()}!`); return;
@@ -896,14 +1086,14 @@ requestUiUpdate(); showNotification(`Построено: ${nm.toUpperCase()}!`);
 let ptx = Math.floor(player.x / TILE_SIZE); let pty = Math.floor(player.y / TILE_SIZE); let sb = getBiomeAt(ptx, pty); let iw = (player.currentDimension === 'surface' && sb.drinkable); let sw = (player.currentDimension === 'surface' && sb.salty);
 if (ai) { let nm = ai.name.toLowerCase(); if (nm === 'fired clay vessel' && iw) { ai.count--; if (ai.count <= 0) hotbar[activeHotbarIndex] = null; addItemToInventory('FIRED CLAY VESSEL WITH WATER', 1); triggerSwing(0.5); SoundManager.play('drink'); requestUiUpdate(); showNotification("Сосуд наполнен!"); return; } if (nm === 'fired clay vessel' && !iw && sw) { SoundManager.play('error'); showNotification("Солёная вода! Наполнить сосуд нельзя — ищите реку или озеро."); return; } if (nm === 'fired clay vessel with water') { if (player.thirst < player.maxThirst) { player.thirst = Math.min(player.maxThirst, player.thirst + 50); showNotification("Вы выпили воду!"); ai.count--; if (ai.count <= 0) hotbar[activeHotbarIndex] = null; addItemToInventory('FIRED CLAY VESSEL', 1); triggerSwing(0.5); SoundManager.play('drink'); requestUiUpdate(); return; } else { showNotification("Вы не хотите пить!"); return; } } if (nm === 'bottle of juice') { if (player.thirst < player.maxThirst) { player.thirst = Math.min(player.maxThirst, player.thirst + 35); showNotification("Вы выпили сок!"); ai.count--; if (ai.count <= 0) hotbar[activeHotbarIndex] = null; addItemToInventory('BOTTLE', 1); triggerSwing(0.5); SoundManager.play('drink'); requestUiUpdate(); return; } else { showNotification("Вы не хотите пить!"); return; } } }
 if (iw) { if (player.thirst < player.maxThirst) { player.thirst = Math.min(player.maxThirst, player.thirst + 35); triggerSwing(0.5); SoundManager.play('drink'); showNotification("Вы напились!"); return; } } else if (sw) { SoundManager.play('error'); showNotification("Солёная вода — пить нельзя! Пейте только из рек и озёр."); return; }
-if (ai && player.hunger < player.maxHunger) { let fn = ai.name.toLowerCase(); if (['apple', 'wildberries', 'carrot', 'meat', 'cooked meat', 'seaweed'].includes(fn)) { let dn = ai.name.toUpperCase(); ai.count--; if (ai.count <= 0) hotbar[activeHotbarIndex] = null; let hg = 25, hpg = 8; if (fn === 'wildberries') { hg = 15; hpg = 5; } if (fn === 'carrot') { hg = 20; hpg = 10; } if (fn === 'meat') { hg = 15; hpg = -10; } if (fn === 'cooked meat') { hg = 50; hpg = 20; } if (fn === 'seaweed') { hg = 10; hpg = 5; } player.hunger = Math.min(player.maxHunger, player.hunger + hg); player.health = Math.max(0, Math.min(player.maxHealth, player.health + hpg)); triggerSwing(0.5); SoundManager.play('eat'); requestUiUpdate(); showNotification(`Съедено: ${dn}!`); return; } }
+if (ai && player.hunger < player.maxHunger) { let fn = ai.name.toLowerCase(); if (['apple', 'wildberries', 'carrot', 'potato', 'baked potato', 'corn', 'pita', 'meat', 'cooked meat', 'seaweed'].includes(fn)) { let dn = ai.name.toUpperCase(); ai.count--; if (ai.count <= 0) hotbar[activeHotbarIndex] = null; let hg = 25, hpg = 8; if (fn === 'wildberries') { hg = 15; hpg = 5; } if (fn === 'carrot') { hg = 20; hpg = 10; } if (fn === 'potato') { hg = 15; hpg = 5; } if (fn === 'baked potato') { hg = 30; hpg = 12; } if (fn === 'corn') { hg = 25; hpg = 8; } if (fn === 'pita') { hg = 50; hpg = 20; } if (fn === 'meat') { hg = 15; hpg = -10; } if (fn === 'cooked meat') { hg = 50; hpg = 20; } if (fn === 'seaweed') { hg = 10; hpg = 5; } player.hunger = Math.min(player.maxHunger, player.hunger + hg); player.health = Math.max(0, Math.min(player.maxHealth, player.health + hpg)); triggerSwing(0.5); SoundManager.play('eat'); requestUiUpdate(); showNotification(`Съедено: ${dn}!`); return; } }
 }
 function saveGame() { if (!currentSaveId) currentSaveId = 'save_' + Date.now(); const sd = { noiseSeed: NOISE_SEED, player: { ...player }, inventory: inventory.map(i => i ? { ...i } : null), hotbar: hotbar.map(i => i ? { ...i } : null), armorSlot: armorSlot ? { ...armorSlot } : null, floorItems: floorItems.map(i => ({ ...i })), animals: animals.map(a => ({ ...a })), worldModifications: Array.from(worldModifications.entries()) }; try { localStorage.setItem('survivalSave_' + currentSaveId, JSON.stringify(sd)); let r = JSON.parse(localStorage.getItem('survivalSavesRegistry') || '[]'); const ei = r.findIndex(s => s.id === currentSaveId); const m = { id: currentSaveId, seed: NOISE_SEED, date: new Date().toLocaleString(), score: Math.floor(player.score) }; if (ei >= 0) r[ei] = m; else r.push(m); localStorage.setItem('survivalSavesRegistry', JSON.stringify(r)); showNotification('Игра сохранена!'); } catch (e) { showNotification("Ошибка!"); } }
 function loadGame(sid) { const raw = localStorage.getItem('survivalSave_' + sid); if (!raw) return showNotification('Сохранение повреждено!'); const d = JSON.parse(raw); currentSaveId = sid; if (d.noiseSeed !== undefined) setWorldSeed(d.noiseSeed); Object.assign(player, d.player); if (!player.spawnX) { player.spawnX = 32; player.spawnY = 32; } // Точка возрождения старого сохранения могла стать водой после обновления генератора — переносим на берег
 if (WorldGen.isWaterAt(Math.floor(player.spawnX / TILE_SIZE), Math.floor(player.spawnY / TILE_SIZE))) { let ns = WorldGen.findSpawnNear(Math.floor(player.spawnX / TILE_SIZE), Math.floor(player.spawnY / TILE_SIZE)); player.spawnX = ns[0] * TILE_SIZE + 32; player.spawnY = ns[1] * TILE_SIZE + 32; } inventory = d.inventory.map(i => i ? { ...i } : null); hotbar = d.hotbar.map(i => i ? { ...i } : null); armorSlot = d.armorSlot ? { ...d.armorSlot } : null; floorItems = d.floorItems.map(i => ({ ...i })); animals = d.animals.map(a => ({ ...a })); projectiles = []; particles = []; tileShakes.clear(); pickupAnims = []; swingTimer = 0; worldModifications = new Map(d.worldModifications); window.worldModifications = worldModifications; machineKeys.clear(); for (const [k, v] of worldModifications) registerMachine(k, v); document.getElementById('starterMenu').style.display = 'none'; gameState = 'play'; mobileModeEnabled = document.getElementById('mobileModeCheckbox').checked; if (mobileModeEnabled) { document.body.classList.add('mobile-device'); document.getElementById('desktopControlsGuide').style.display = 'none'; } else { document.body.classList.remove('mobile-device'); document.getElementById('desktopControlsGuide').style.display = 'block'; } document.getElementById('mobileJoystickContainer').style.display = mobileModeEnabled ? 'block' : 'none'; document.getElementById('mobileActionContainer').style.display = mobileModeEnabled ? 'flex' : 'none'; requestUiUpdate(); showNotification('Игра загружена!'); }
 function deleteSave(sid) { localStorage.removeItem('survivalSave_' + sid); let r = JSON.parse(localStorage.getItem('survivalSavesRegistry') || '[]'); r = r.filter(s => s.id !== sid); localStorage.setItem('survivalSavesRegistry', JSON.stringify(r)); updateSavesPanel(); }
 function updateSavesPanel() { const c = document.getElementById('savesListContainer'); c.innerHTML = ''; const r = JSON.parse(localStorage.getItem('survivalSavesRegistry') || '[]'); if (r.length === 0) { c.innerHTML = '<div style="text-align:center; color:#888;">Нет сохранений</div>'; return; } r.sort((a,b) => new Date(b.date) - new Date(a.date)); r.forEach(s => { const d = document.createElement('div'); d.className = 'save-item'; const i = document.createElement('div'); i.className = 'save-info'; i.innerHTML = `<b>Сид:</b> ${s.seed}<br><b>Дата:</b> ${s.date}<br><b>Очки:</b> ${s.score || 0}`; const b = document.createElement('div'); b.className = 'save-actions'; const lb = document.createElement('button'); lb.className = 'save-btn load-btn'; lb.innerText = 'Играть'; lb.onclick = () => loadGame(s.id); const db = document.createElement('button'); db.className = 'save-btn delete-btn'; db.innerText = 'Удалить'; db.onclick = () => { if(confirm('Удалить?')) deleteSave(s.id); }; b.appendChild(lb); b.appendChild(db); d.appendChild(i); d.appendChild(b); c.appendChild(d); }); }
-function returnToMainMenu() { saveGame(); gameState = 'menu'; document.getElementById('starterMenu').style.display = 'flex'; document.getElementById('menuPrimaryPanel').style.display = 'flex'; document.getElementById('menuMultiplayerPanel').style.display = 'none'; document.getElementById('menuSettingsPanel').style.display = 'none'; document.getElementById('menuSavesPanel').style.display = 'none'; document.getElementById('unifiedMenu').style.display = 'none'; document.getElementById('furnaceMenu').style.display = 'none'; document.getElementById('brickFurnaceMenu').style.display = 'none'; document.getElementById('loomMenu').style.display = 'none'; document.getElementById('chestMenu').style.display = 'none'; document.getElementById('devMenu').style.display = 'none'; document.getElementById('scoreShopMenu').style.display = 'none'; document.body.classList.remove('mobile-device'); document.body.classList.remove('gui-modal-open'); }
+function returnToMainMenu() { saveGame(); gameState = 'menu'; document.getElementById('starterMenu').style.display = 'flex'; document.getElementById('menuPrimaryPanel').style.display = 'flex'; document.getElementById('menuMultiplayerPanel').style.display = 'none'; document.getElementById('menuServerInfoPanel').style.display = 'none'; stopServerStatusTimer(); document.getElementById('menuSettingsPanel').style.display = 'none'; document.getElementById('menuSavesPanel').style.display = 'none'; document.getElementById('unifiedMenu').style.display = 'none'; document.getElementById('furnaceMenu').style.display = 'none'; document.getElementById('brickFurnaceMenu').style.display = 'none'; document.getElementById('loomMenu').style.display = 'none'; document.getElementById('chestMenu').style.display = 'none'; document.getElementById('devMenu').style.display = 'none'; document.getElementById('scoreShopMenu').style.display = 'none'; document.body.classList.remove('mobile-device'); document.body.classList.remove('gui-modal-open'); }
 function toggleDevMenu() { SoundManager.play('click'); const m = document.getElementById('devMenu'); if (m.style.display === 'flex') m.style.display = 'none'; else { m.style.display = 'flex'; setDevTab('res'); } }
 function setDevTab(tab) { const c = document.getElementById('devMenuContent'); c.innerHTML = ''; document.querySelectorAll('.dev-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab)); const cb = (n, tc, tn, oc) => { let b = document.createElement('button'); b.className = 'dev-item-btn'; let t = TextureManager.get(tc, tn); if (t) { b.classList.add('has-texture'); b.style.backgroundImage = `url('${t.src}')`; let te = document.createElement('span'); te.className = 'item-text'; te.innerText = n; b.appendChild(te); } else { b.innerText = n; } b.onclick = oc; c.appendChild(b); }; if (tab === 'res') { [...DEV_RESOURCES].sort((a, b) => a.localeCompare(b)).forEach(r => { let it = r.includes('axe') || r.includes('pickaxe') || r.includes('shovel') || r.includes('spear') || r.includes('knife') || r.includes('bow') || r.includes('musket') || r.includes('spindle'); cb(r.toUpperCase(), 'items', r.toLowerCase().replace(/ /g, '_'), () => { addItemToInventory(r.toUpperCase(), it ? 1 : 100); showNotification(`Добавлено: ${r.toUpperCase()}`); }); }); } else if (tab === 'obj') { [...DEV_OBJECTS].sort((a, b) => a.name.localeCompare(b.name)).forEach(o => { cb(o.name.toUpperCase(), 'objects', o.type, () => { let ptx = Math.floor(player.x / TILE_SIZE); let pty = Math.floor(player.y / TILE_SIZE); let key = getTileKey(ptx, pty); if (o.type === 'cave_entrance') { setTileFeature(getTileKey(ptx, pty, 'surface'), { type: 'cave_entrance' }); setTileFeature(getTileKey(ptx, pty, 'cave'), { type: 'cave_entrance' }); } else { setTileFeature(key, { type: o.type, ...o.data }); } showNotification(`Заспавнено: ${o.name}`); }); }); } else if (tab === 'anm') { [...DEV_ANIMALS].sort((a, b) => a.localeCompare(b)).forEach(a => { cb(a.toUpperCase(), 'animals', a, () => { spawnAnimalGroup(Math.floor(player.x / TILE_SIZE), Math.floor(player.y / TILE_SIZE), a, 1, player.currentDimension); showNotification(`Заспавнено: ${a.toUpperCase()}`); }); }); } }
 document.getElementById('closeDevMenuBtn').addEventListener('click', () => document.getElementById('devMenu').style.display = 'none');
@@ -967,7 +1157,7 @@ requestAnimationFrame(gameLoop);
 }
 function spawnAnimalGroup(tx, ty, type, count, dim) { for(let i=0; i<count; i++) { let mH = 50; if (type === 'sheep') mH = 40; if (type === 'deer') mH = 100; if (type === 'wolf') mH = 60; if (type === 'spider') mH = 25; let aDim = dim || (type === 'spider' ? 'cave' : 'surface'); animals.push({ id: Math.random().toString(36).substr(2, 9), x: tx * TILE_SIZE + (Math.random() - 0.5) * TILE_SIZE * 2, y: ty * TILE_SIZE + (Math.random() - 0.5) * TILE_SIZE * 2, type, health: mH, maxHealth: mH, state: 'wander', targetX: 0, targetY: 0, wanderTime: 0, attackCooldown: 0, fleeTime: 0, dim: aDim, renderX: tx * TILE_SIZE, renderY: ty * TILE_SIZE }); } }
 function isTileBlockedForAnimal(x, y) { let tx = Math.floor(x / TILE_SIZE); let ty = Math.floor(y / TILE_SIZE); let f = worldModifications.get(getTileKey(tx, ty)); return f && (f.type === 'placed_log' || f.type === 'door' || f.type === 'brick_wall'); }
-function getFurnaceOutput(i) { let r = i.toLowerCase(); if (r === 'mud') return 'BRICK'; if (r === 'sand') return 'GLASS'; if (r === 'clay vessel') return 'FIRED CLAY VESSEL'; if (r === 'copper ore') return 'COPPER INGOT'; if (r === 'tin ore') return 'TIN INGOT'; if (r === 'iron ore') return 'IRON INGOT'; if (r === 'meat') return 'COOKED MEAT'; return null; }
+function getFurnaceOutput(i) { let r = i.toLowerCase(); if (r === 'mud') return 'BRICK'; if (r === 'sand') return 'GLASS'; if (r === 'clay vessel') return 'FIRED CLAY VESSEL'; if (r === 'copper ore') return 'COPPER INGOT'; if (r === 'tin ore') return 'TIN INGOT'; if (r === 'iron ore') return 'IRON INGOT'; if (r === 'meat') return 'COOKED MEAT'; if (r === 'potato') return 'BAKED POTATO'; if (r === 'dough') return 'PITA'; return null; }
 let llwt = 0;
 document.getElementById('loomWorkBtn').addEventListener('click', () => { if (!currentLoomTile) return; let now = Date.now(); if (now - llwt < 1000) return; llwt = now; if (currentLoomTile.itemSlot && currentLoomTile.itemSlot.name.toLowerCase() === 'yarn') { if (currentLoomTile.resultSlot && (currentLoomTile.resultSlot.name.toLowerCase() !== 'cloth' || currentLoomTile.resultSlot.count >= 64)) { SoundManager.play('error'); showNotification("Нет места!"); return; } currentLoomTile.progress += 10; SoundManager.play('click'); if (currentLoomTile.progress >= 100) { currentLoomTile.progress = 0; currentLoomTile.itemSlot.count--; if (currentLoomTile.itemSlot.count <= 0) currentLoomTile.itemSlot = null; if (!currentLoomTile.resultSlot) currentLoomTile.resultSlot = { name: 'CLOTH', count: 1 }; else currentLoomTile.resultSlot.count++; SoundManager.play('craft'); showNotification("Соткана ткань!"); } updateLoomUi(); requestUiUpdate(); } else { SoundManager.play('error'); showNotification("Вставьте пряжу!"); } });
 function updateTick(dt) {
@@ -1009,8 +1199,8 @@ if (player.waterFillCooldown > 0) player.waterFillCooldown -= dt;
 if (wt && isPlayerInFreshWater() && player.waterFillCooldown <= 0) { let ai = hotbar[activeHotbarIndex]; if (ai && ai.name.toLowerCase() === 'fired clay vessel') { ai.count--; if (ai.count <= 0) hotbar[activeHotbarIndex] = null; addItemToInventory('FIRED CLAY VESSEL WITH WATER', 1); SoundManager.play('drink'); requestUiUpdate(); showNotification("Сосуд наполнен!"); player.waterFillCooldown = 1.0; } }
 let ptx = Math.floor(player.x / TILE_SIZE); let pty = Math.floor(player.y / TILE_SIZE); generateTileFeatures(ptx, pty, getBiomeAt(ptx, pty)); let ctf = worldModifications.get(getTileKey(ptx, pty)); if (ctf && ctf.type === 'cave_entrance' && player.teleportCooldown === 0) { if (player.currentDimension === 'cave') { player.currentDimension = 'surface'; showNotification("Вы вышли на поверхность."); } else { if (player.onRaft) showNotification("Слезьте с плота!"); else { player.currentDimension = 'cave'; showNotification("Вы спустились в пещеру."); } } SoundManager.play('teleport'); player.teleportCooldown = 1.5; }
 if (!isMultiplayerMode) {
-if (Math.random() < 0.02 && animals.length < 25) { let sa = Math.random() * Math.PI * 2; let sd = 800 + Math.random() * 400; let sx = player.x + Math.cos(sa) * sd; let sy = player.y + Math.sin(sa) * sd; let stx = Math.floor(sx / TILE_SIZE); let sty = Math.floor(sy / TILE_SIZE); let bio = getBiomeAt(stx, sty); if (!isWaterBiome(bio)) { let rand = Math.random(); let gs = Math.floor(Math.random() * 5) + 1; if (bio === BIOMES.FOREST || bio === BIOMES.TAIGA || bio === BIOMES.JUNGLE) { if (rand < 0.3) spawnAnimalGroup(stx, sty, 'wolf', Math.random() > 0.5 ? gs : 1); else if (rand < 0.6) spawnAnimalGroup(stx, sty, 'deer', gs); else spawnAnimalGroup(stx, sty, 'pig', gs); } else if (bio === BIOMES.PLAIN || bio === BIOMES.SAVANNA) { if (rand < 0.2) spawnAnimalGroup(stx, sty, 'wolf', gs); else if (rand < 0.5) spawnAnimalGroup(stx, sty, 'sheep', gs); else spawnAnimalGroup(stx, sty, 'pig', gs); } else if (bio === BIOMES.STEPPE || bio === BIOMES.SWAMP) { if (rand < 0.2) spawnAnimalGroup(stx, sty, 'wolf', gs); else if (rand < 0.6) spawnAnimalGroup(stx, sty, 'sheep', gs); else spawnAnimalGroup(stx, sty, 'deer', gs); } } }
-if (player.currentDimension === 'cave') { let caveSpiders = animals.filter(a => (a.dim || 'surface') === 'cave').length; if (caveSpiders < 8 && Math.random() < 0.04) { let sa = Math.random() * Math.PI * 2; let sd = 400 + Math.random() * 300; let sx = player.x + Math.cos(sa) * sd; let sy = player.y + Math.sin(sa) * sd; spawnAnimalGroup(Math.floor(sx / TILE_SIZE), Math.floor(sy / TILE_SIZE), 'spider', 1, 'cave'); } }
+if (Math.random() < 0.02 && animals.length < 25) { let sa = Math.random() * Math.PI * 2; let sd = 800 + Math.random() * 400; let sx = player.x + Math.cos(sa) * sd; let sy = player.y + Math.sin(sa) * sd; let stx = Math.floor(sx / TILE_SIZE); let sty = Math.floor(sy / TILE_SIZE); let bio = getBiomeAt(stx, sty); if (!isWaterBiome(bio)) { let rand = Math.random(); let gs = Math.floor(Math.random() * 5) + 1; if (bio === BIOMES.FOREST || bio === BIOMES.TAIGA || bio === BIOMES.JUNGLE) { if (rand < 0.225) spawnAnimalGroup(stx, sty, 'wolf', Math.random() > 0.5 ? gs : 1); else if (rand >= 0.3 && rand < 0.6) spawnAnimalGroup(stx, sty, 'deer', gs); else if (rand >= 0.6) spawnAnimalGroup(stx, sty, 'pig', gs); } else if (bio === BIOMES.PLAIN || bio === BIOMES.SAVANNA) { if (rand < 0.15) spawnAnimalGroup(stx, sty, 'wolf', gs); else if (rand >= 0.2 && rand < 0.5) spawnAnimalGroup(stx, sty, 'sheep', gs); else if (rand >= 0.5) spawnAnimalGroup(stx, sty, 'pig', gs); } else if (bio === BIOMES.STEPPE || bio === BIOMES.SWAMP) { if (rand < 0.15) spawnAnimalGroup(stx, sty, 'wolf', gs); else if (rand >= 0.2 && rand < 0.6) spawnAnimalGroup(stx, sty, 'sheep', gs); else if (rand >= 0.6) spawnAnimalGroup(stx, sty, 'deer', gs); } } }
+if (player.currentDimension === 'cave') { let caveSpiders = animals.filter(a => (a.dim || 'surface') === 'cave').length; if (caveSpiders < 8 && Math.random() < 0.03) { let sa = Math.random() * Math.PI * 2; let sd = 400 + Math.random() * 300; let sx = player.x + Math.cos(sa) * sd; let sy = player.y + Math.sin(sa) * sd; spawnAnimalGroup(Math.floor(sx / TILE_SIZE), Math.floor(sy / TILE_SIZE), 'spider', 1, 'cave'); } }
 for (let i = animals.length - 1; i >= 0; i--) {
 let a = animals[i]; if ((a.dim || 'surface') !== player.currentDimension) continue;
 let dx = player.x - a.x; let dy = player.y - a.y; let dist = Math.hypot(dx, dy);
@@ -1071,7 +1261,7 @@ let pt = ""; let sp = false;
         if (hF.crop && hF.growth >= 100) pt = "ЛКМ: Собрать урожай [" + hF.crop.toUpperCase() + "]";
         else if (hF.crop && hF.water <= 0) pt = "ЛКМ: Полить горшок (нужен сосуд с водой)";
         else if (hF.crop) pt = hF.crop.toUpperCase() + ": рост " + Math.floor(hF.growth) + "%";
-        else pt = "ЛКМ: Посадить морковь или дикие ягоды";
+        else pt = "ЛКМ: Посадить морковь, картофель или дикие ягоды";
         sp = true;
     }
 }
@@ -1093,8 +1283,8 @@ for (let i = particles.length - 1; i >= 0; i--) { let pp = particles[i]; pp.x +=
 for (let [k, t] of tileShakes) { let nt = t - dt; if (nt <= 0) tileShakes.delete(k); else tileShakes.set(k, nt); }
 for (let i = pickupAnims.length - 1; i >= 0; i--) { let pa = pickupAnims[i]; pa.t += dt; if (pa.t >= pa.dur) pickupAnims.splice(i, 1); }
 }
-function getItemFallbackColor(name) { let key = name.toLowerCase(); const colors = { 'hide armor': '#92400e', 'copper armor': '#f97316', 'bronze armor': '#cd7f32', 'iron armor': '#64748b', 'chest': '#8b5a2b', 'stick': '#b45309', 'rock': '#9ca3af', 'apple': '#dc2626', 'wildberries': '#8b5cf6', 'carrot': '#f97316', 'log': '#d97706', 'mud': '#78350f', 'coal': '#111827', 'brick': '#b91c1c', 'copper ore': '#ea580c', 'tin ore': '#cbd5e1', 'iron ore': '#9a3412', 'sulfur ore': '#eab308', 'sulfur': '#fde047', 'copper ingot': '#f97316', 'tin ingot': '#e2e8f0', 'iron ingot': '#6b7280', 'bronze ingot': '#cd7f32', 'meat': '#dc2626', 'cooked meat': '#7f1d1d', 'hide': '#92400e', 'fat': '#fbbf24', 'wool': '#f3f4f6', 'sinew': '#d1d5db', 'seaweed': '#0e7490', 'door': '#8b5a2b', 'brick wall': '#991b1b', 'brick furnace': '#7f1d1d', 'gunpowder': '#1f2937', 'bullet': '#fbbf24', 'musket': '#374151', 'sand': '#fde047', 'clay': '#a16207', 'clay vessel': '#ca8a04', 'fired clay vessel': '#b45309', 'fired clay vessel with water': '#3b82f6', 'glass': '#e2e8f0', 'bottle': '#cbd5e1', 'bottle of juice': '#f97316', 'spindle': '#92400e', 'yarn': '#e2e8f0', 'cloth': '#d1d5db', 'loom': '#78350f', 'bed': '#dc2626' }; for (let k in colors) { if (key.includes(k)) return colors[k]; } return '#fff'; }
-function drawFeatureHealthBar(cx, cy, f) { if (!f || f.health === undefined) return; const m = { 'tree': 3, 'stone': 4, 'coal_ore': 3, 'copper_ore': 4, 'tin_ore': 3, 'iron_ore': 5, 'sulfur_ore': 3, 'placed_log': 3, 'bush': 2, 'seaweed_plant': 1, 'door': 2, 'brick_wall': 5, 'loom': 3, 'bed': 2, 'chest': 3, 'pot': 2 }; const mH = m[f.type]; if (!mH) return; if (f.health < mH) { let bw = 40; let bh = 5; let x = cx - bw / 2; let y = cy - 30; ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x, y, bw, bh); let hp = Math.max(0, f.health / mH); ctx.fillStyle = hp > 0.5 ? '#22c55e' : (hp > 0.25 ? '#eab308' : '#ef4444'); ctx.fillRect(x, y, bw * hp, bh); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.strokeRect(x, y, bw, bh); } }
+function getItemFallbackColor(name) { let key = name.toLowerCase(); const colors = { 'hide armor': '#92400e', 'copper armor': '#f97316', 'bronze armor': '#cd7f32', 'iron armor': '#64748b', 'chest': '#8b5a2b', 'stick': '#b45309', 'rock': '#9ca3af', 'apple': '#dc2626', 'wildberries': '#8b5cf6', 'carrot': '#f97316', 'baked potato': '#b45309', 'potato': '#ca8a04', 'corn': '#fde047', 'wheat': '#eab308', 'flour': '#fef3c7', 'dough': '#fde68a', 'pita': '#a16207', 'log': '#d97706', 'mud': '#78350f', 'coal': '#111827', 'brick': '#b91c1c', 'copper ore': '#ea580c', 'tin ore': '#cbd5e1', 'iron ore': '#9a3412', 'sulfur ore': '#eab308', 'sulfur': '#fde047', 'copper ingot': '#f97316', 'tin ingot': '#e2e8f0', 'iron ingot': '#6b7280', 'bronze ingot': '#cd7f32', 'meat': '#dc2626', 'cooked meat': '#7f1d1d', 'hide': '#92400e', 'fat': '#fbbf24', 'wool': '#f3f4f6', 'sinew': '#d1d5db', 'seaweed': '#0e7490', 'door': '#8b5a2b', 'brick wall': '#991b1b', 'brick furnace': '#7f1d1d', 'gunpowder': '#1f2937', 'bullet': '#fbbf24', 'musket': '#374151', 'sand': '#fde047', 'clay': '#a16207', 'clay vessel': '#ca8a04', 'fired clay vessel': '#b45309', 'fired clay vessel with water': '#3b82f6', 'glass': '#e2e8f0', 'bottle': '#cbd5e1', 'bottle of juice': '#f97316', 'spindle': '#92400e', 'yarn': '#e2e8f0', 'cloth': '#d1d5db', 'loom': '#78350f', 'bed': '#dc2626' }; for (let k in colors) { if (key.includes(k)) return colors[k]; } return '#fff'; }
+function drawFeatureHealthBar(cx, cy, f) { if (!f || f.health === undefined) return; const m = { 'tree': 24, 'stone': 12, 'coal_ore': 12, 'copper_ore': 18, 'tin_ore': 18, 'iron_ore': 24, 'sulfur_ore': 18, 'placed_log': 100, 'bush': 2, 'corn_stalk': 2, 'wheat_plant': 2, 'seaweed_plant': 1, 'door': 50, 'brick_wall': 200, 'furnace': 50, 'brick_furnace': 50, 'loom': 50, 'bed': 50, 'chest': 50, 'pot': 50 }; const mH = m[f.type]; if (!mH) return; if (f.health < mH) { let bw = 40; let bh = 5; let x = cx - bw / 2; let y = cy - 30; ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x, y, bw, bh); let hp = Math.max(0, f.health / mH); ctx.fillStyle = hp > 0.5 ? '#22c55e' : (hp > 0.25 ? '#eab308' : '#ef4444'); ctx.fillRect(x, y, bw * hp, bh); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.strokeRect(x, y, bw, bh); } }
 // Отрисовка растения в горшке: спрайт культуры увеличивается по мере роста, полоски роста и воды
 function drawPotCrop(f, cx, cy) {
     if (!f.crop) return;
@@ -1176,6 +1366,8 @@ else if (f.type === 'loom') { ctx.fillStyle = '#78350f'; ctx.fillRect(c * TILE_S
 else if (f.type === 'bed') { ctx.fillStyle = '#78350f'; ctx.fillRect(c * TILE_SIZE + 4, r * TILE_SIZE + 4, TILE_SIZE - 8, TILE_SIZE - 8); ctx.fillStyle = '#f3f4f6'; ctx.fillRect(c * TILE_SIZE + 8, r * TILE_SIZE + 8, 20, 16); ctx.fillStyle = '#ef4444'; ctx.fillRect(c * TILE_SIZE + 8, r * TILE_SIZE + 28, 48, 24); ctx.strokeStyle = '#b91c1c'; ctx.lineWidth = 2; ctx.strokeRect(c * TILE_SIZE + 8, r * TILE_SIZE + 28, 48, 24); }
 else if (f.type === 'chest') { ctx.fillStyle = '#8b5a2b'; ctx.fillRect(c * TILE_SIZE + 4, r * TILE_SIZE + 6, TILE_SIZE - 8, TILE_SIZE - 12); ctx.strokeStyle = '#451a03'; ctx.lineWidth = 2; ctx.strokeRect(c * TILE_SIZE + 4, r * TILE_SIZE + 6, TILE_SIZE - 8, TILE_SIZE - 12); ctx.fillStyle = '#5d3a1a'; ctx.fillRect(c * TILE_SIZE + 4, r * TILE_SIZE + 16, TILE_SIZE - 8, 4); ctx.fillStyle = '#ca8a04'; ctx.fillRect(cx - 3, cy - 6, 6, 8); ctx.strokeStyle = '#451a03'; ctx.strokeRect(cx - 3, cy - 6, 6, 8); }
 else if (f.type === 'bush') { ctx.fillStyle = '#2e7d32'; ctx.beginPath(); ctx.arc(cx, cy + 5, 16, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#4caf50'; ctx.beginPath(); ctx.arc(cx - 5, cy - 2, 10, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(cx + 5, cy + 2, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#9c27b0'; ctx.beginPath(); ctx.arc(cx - 2, cy, 2, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(cx + 4, cy + 4, 2, 0, Math.PI * 2); ctx.fill(); }
+else if (f.type === 'corn_stalk') { ctx.strokeStyle = '#3f6212'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx, cy + 22); ctx.lineTo(cx, cy - 16); ctx.stroke(); ctx.strokeStyle = '#65a30d'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx - 8, cy + 22); ctx.quadraticCurveTo(cx - 12, cy, cx - 6, cy - 6); ctx.stroke(); ctx.beginPath(); ctx.moveTo(cx + 9, cy + 22); ctx.quadraticCurveTo(cx + 13, cy + 4, cx + 7, cy - 2); ctx.stroke(); ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.ellipse(cx + 4, cy - 7, 6, 11, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#eab308'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#65a30d'; ctx.beginPath(); ctx.moveTo(cx + 2, cy - 6); ctx.lineTo(cx + 1, cy - 17); ctx.lineTo(cx + 9, cy - 8); ctx.closePath(); ctx.fill(); }
+else if (f.type === 'wheat_plant') { ctx.strokeStyle = '#a16207'; ctx.lineWidth = 3; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(cx + i * 8, cy + 22); ctx.quadraticCurveTo(cx + i * 8 - 2, cy + 2, cx + i * 8, cy - 12); ctx.stroke(); ctx.fillStyle = '#eab308'; ctx.beginPath(); ctx.ellipse(cx + i * 8, cy - 15, 3.5, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.ellipse(cx + i * 8, cy - 21, 2.5, 5, 0, 0, Math.PI * 2); ctx.fill(); } }
 else if (f.type === 'seaweed_plant') { ctx.strokeStyle = '#0e7490'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, cy + 20); ctx.quadraticCurveTo(cx - 10, cy, cx, cy - 20); ctx.stroke(); ctx.beginPath(); ctx.moveTo(cx + 8, cy + 20); ctx.quadraticCurveTo(cx - 2, cy, cx + 8, cy - 15); ctx.stroke(); }
 else if (f.type === 'pot') { ctx.fillStyle = '#b45309'; ctx.beginPath(); ctx.moveTo(cx - 12, cy - 10); ctx.lineTo(cx + 12, cy - 10); ctx.lineTo(cx + 8, cy + 18); ctx.lineTo(cx - 8, cy + 18); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.ellipse(cx, cy - 10, 14, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2; ctx.stroke(); }
 }
@@ -1270,8 +1462,9 @@ console.info('%c[Sound] Положите файлы в папку sounds/: ' + O
 requestAnimationFrame(gameLoop);
 </script>
 <script>
-// Регистрация Service Worker для PWA
-if ('serviceWorker' in navigator) {
+// Регистрация Service Worker для PWA — только при запуске с сервера (http/https).
+// В десктопной сборке (file://) не регистрируем: Cache API не поддерживает схему file.
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
 window.addEventListener('load', () => {
 navigator.serviceWorker.register('./sw.js')
 .then(registration => {
