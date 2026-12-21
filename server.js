@@ -8,6 +8,30 @@ const io = new Server(server, { cors: { origin: "*", methods: ["GET", "POST"] } 
 
 app.use(express.static(__dirname));
 
+// --- НАСТРОЙКИ СЕРВЕРА: пароль и лимит игроков ---
+// Задаются из Electron-клиента (global.__serverConfig) или переменными окружения
+// (SERVER_PASSWORD / MAX_PLAYERS при запуске «node server.js» вручную).
+function getServerConfig() {
+    const c = (typeof global !== 'undefined' && global.__serverConfig) ? global.__serverConfig : {};
+    let password = (typeof c.password === 'string' && c.password.trim() !== '') ? c.password.trim() : null;
+    if (password === null && process.env.SERVER_PASSWORD && process.env.SERVER_PASSWORD.trim() !== '') password = process.env.SERVER_PASSWORD.trim();
+    let maxPlayers = parseInt(c.maxPlayers, 10);
+    if (!maxPlayers || maxPlayers < 1) maxPlayers = parseInt(process.env.MAX_PLAYERS, 10) || 8;
+    return { password, maxPlayers };
+}
+
+// Статус сервера для хоста и мониторинга (без пароля, только статистика).
+// Access-Control-Allow-Origin нужен для запросов со страницы file:// (десктопная
+// Electron-сборка) и с чужих веб-страниц — иначе CORS блокирует fetch.
+app.get('/status', (req, res) => {
+    const cfg = getServerConfig();
+    res.set('Access-Control-Allow-Origin', '*');
+    res.json({ up: true, playersOnline: Object.keys(globalPlayers).length, maxPlayers: cfg.maxPlayers, hasPassword: cfg.password !== null });
+});
+
+
+
+
 const globalPlayers = {};
 const globalWorldModifications = {};
 const globalFloorItems = [];
@@ -65,30 +89,35 @@ function spawnServerItem(wx, wy, name, count, dim = 'surface') {
 }
 
 function generateServerFloorItems(tx, ty, biome, dim) {
-    if (dim === 'cave') return;
     let rand = MathNoise2D(tx, ty);
     const cx = tx * 64 + 32, cy = ty * 64 + 32;
-    
+
+    // Пещеры: на полу иногда лежат камни (новое)
+    if (dim === 'cave') {
+        if (rand >= 0.38 && rand < 0.3965) spawnServerItem(cx, cy, 'rock', 1, dim);
+        return;
+    }
+
     if (biome === 'FOREST' || biome === 'TAIGA' || biome === 'JUNGLE') {
         if (biome === 'JUNGLE') {
-            if (rand >= 0.16 && rand < 0.175) spawnServerItem(cx, cy, 'stick', 1, dim);
-            if (rand > 0.80 && rand < 0.84) spawnServerItem(cx + 8, cy + 8, 'wildberries', 1, dim);
+            if (rand >= 0.176 && rand < 0.191) spawnServerItem(cx, cy, 'stick', 1, dim);
+            if (rand > 0.80 && rand < 0.82) spawnServerItem(cx + 8, cy + 8, 'wildberries', 1, dim);
         } else {
-            if (rand >= 0.08 && rand < 0.095) spawnServerItem(cx, cy, 'stick', 1, dim);
-            else if (rand >= 0.095 && rand < 0.105) spawnServerItem(cx, cy, 'apple', 1, dim);
-            if (biome === 'TAIGA' && rand > 0.85 && rand < 0.88) spawnServerItem(cx + 8, cy + 8, 'wildberries', 1, dim);
-            if (biome === 'FOREST' && rand > 0.90 && rand < 0.92) spawnServerItem(cx + 8, cy + 8, 'carrot', 1, dim);
+            if (rand >= 0.088 && rand < 0.103) spawnServerItem(cx, cy, 'stick', 1, dim);
+            else if (rand >= 0.103 && rand < 0.113) spawnServerItem(cx, cy, 'apple', 1, dim);
+            if (biome === 'TAIGA' && rand > 0.85 && rand < 0.865) spawnServerItem(cx + 8, cy + 8, 'wildberries', 1, dim);
+            if (biome === 'FOREST' && rand > 0.90 && rand < 0.91) spawnServerItem(cx + 8, cy + 8, 'carrot', 1, dim);
         }
     }
     else if (biome === 'SWAMP') {
-        if (rand > 0.55 && rand < 0.59) spawnServerItem(cx + 8, cy + 8, 'wildberries', 1, dim);
+        if (rand > 0.55 && rand < 0.57) spawnServerItem(cx + 8, cy + 8, 'wildberries', 1, dim);
     }
     else if (biome === 'PLAIN' || biome === 'STEPPE' || biome === 'SAVANNA' || biome === 'DESERT') {
-        if (rand >= 0.04 && rand < 0.055 && biome !== 'DESERT') spawnServerItem(cx, cy, 'rock', 1, dim);
-        if (rand > 0.93 && rand < 0.95) spawnServerItem(cx + 8, cy + 8, 'carrot', 1, dim);
+        if (rand >= 0.028 && rand < 0.0445 && biome !== 'DESERT') spawnServerItem(cx, cy, 'rock', 1, dim);
+        if (rand > 0.93 && rand < 0.94) spawnServerItem(cx + 8, cy + 8, 'carrot', 1, dim);
     } 
     else if (biome === 'TUNDRA') {
-        if (rand > 0.85 && rand < 0.88) spawnServerItem(cx + 8, cy + 8, 'wildberries', 1, dim);
+        if (rand > 0.85 && rand < 0.865) spawnServerItem(cx + 8, cy + 8, 'wildberries', 1, dim);
     }
 }
 
@@ -109,9 +138,27 @@ function spawnServerAnimal(tx, ty, type, count) {
 
 io.on('connection', (socket) => {
     console.log(`[JOIN] ${socket.id}`);
+
+    // Проверка пароля сервера (передаётся клиентом в handshake auth)
+    const cfg = getServerConfig();
+    if (cfg.password !== null) {
+        const given = (socket.handshake.auth && typeof socket.handshake.auth.password === 'string') ? socket.handshake.auth.password : '';
+        if (given !== cfg.password) {
+            socket.emit('join_denied', { reason: 'wrong_password' });
+            setTimeout(() => socket.disconnect(true), 200);
+            return;
+        }
+    }
+    // Проверка лимита игроков
+    if (Object.keys(globalPlayers).length >= cfg.maxPlayers) {
+        socket.emit('join_denied', { reason: 'server_full', maxPlayers: cfg.maxPlayers });
+        setTimeout(() => socket.disconnect(true), 200);
+        return;
+    }
+
     globalPlayers[socket.id] = { id: socket.id, x: 0, y: 0, angle: 0, health: 100, hunger: 100, thirst: 100, score: 0, currentDimension: 'surface', onRaft: false, nickname: 'Survivor' };
 
-    socket.emit('init_world', { players: globalPlayers, worldModifications: globalWorldModifications, seed: globalSeed, floorItems: globalFloorItems, animals: globalAnimals });
+    socket.emit('init_world', { players: globalPlayers, worldModifications: globalWorldModifications, seed: globalSeed, floorItems: globalFloorItems, animals: globalAnimals, playersOnline: Object.keys(globalPlayers).length, maxPlayers: cfg.maxPlayers });
     socket.broadcast.emit('player_joined', globalPlayers[socket.id]);
 
     socket.on('player_update', (data) => { if (globalPlayers[socket.id]) { Object.assign(globalPlayers[socket.id], data); socket.broadcast.emit('player_updated', globalPlayers[socket.id]); } });
@@ -122,8 +169,16 @@ io.on('connection', (socket) => {
         if (value === null) {
             if (oldFeature && oldFeature.type) {
                 const parts = key.split('_'); const [tx, ty] = parts[1].split(',').map(Number);
-                const drops = getDropsForFeature(oldFeature, tx, ty);
-                drops.forEach(d => spawnServerItem(d.x, d.y, d.name, d.count));
+                if (data.noDrop) {
+                    // Постройка разрушена ОРУЖИЕМ: дропа нет; уничтоженный сундук высыпает только содержимое
+                    if (oldFeature.type === 'chest' && oldFeature.itemSlots) {
+                        const cx = tx * 64 + 32, cy = ty * 64 + 32;
+                        oldFeature.itemSlots.forEach(s => { if (s) spawnServerItem(cx + (Math.random() - 0.5) * 20, cy + (Math.random() - 0.5) * 20, String(s.name || '').toLowerCase(), s.count); });
+                    }
+                } else {
+                    const drops = getDropsForFeature(oldFeature, tx, ty);
+                    drops.forEach(d => spawnServerItem(d.x, d.y, d.name, d.count));
+                }
             }
             globalWorldModifications[key] = null;
         } else {
@@ -208,9 +263,9 @@ setInterval(() => {
             let bio = getBiomeAt(stx, sty);
             if (!WATER_BIOMES.includes(bio)) {
                 let rand = Math.random(); let groupSize = Math.floor(Math.random() * 5) + 1;
-                if (bio === 'FOREST' || bio === 'TAIGA' || bio === 'JUNGLE') { if (rand < 0.3) spawnServerAnimal(stx, sty, 'wolf', Math.random() > 0.5 ? groupSize : 1); else if (rand < 0.6) spawnServerAnimal(stx, sty, 'deer', groupSize); else spawnServerAnimal(stx, sty, 'pig', groupSize); }
-                else if (bio === 'PLAIN' || bio === 'SAVANNA') { if (rand < 0.2) spawnServerAnimal(stx, sty, 'wolf', groupSize); else if (rand < 0.5) spawnServerAnimal(stx, sty, 'sheep', groupSize); else spawnServerAnimal(stx, sty, 'pig', groupSize); }
-                else if (bio === 'STEPPE' || bio === 'SWAMP') { if (rand < 0.2) spawnServerAnimal(stx, sty, 'wolf', groupSize); else if (rand < 0.6) spawnServerAnimal(stx, sty, 'sheep', groupSize); else spawnServerAnimal(stx, sty, 'deer', groupSize); }
+                if (bio === 'FOREST' || bio === 'TAIGA' || bio === 'JUNGLE') { if (rand < 0.225) spawnServerAnimal(stx, sty, 'wolf', Math.random() > 0.5 ? groupSize : 1); else if (rand >= 0.3 && rand < 0.6) spawnServerAnimal(stx, sty, 'deer', groupSize); else if (rand >= 0.6) spawnServerAnimal(stx, sty, 'pig', groupSize); }
+                else if (bio === 'PLAIN' || bio === 'SAVANNA') { if (rand < 0.15) spawnServerAnimal(stx, sty, 'wolf', groupSize); else if (rand >= 0.2 && rand < 0.5) spawnServerAnimal(stx, sty, 'sheep', groupSize); else if (rand >= 0.5) spawnServerAnimal(stx, sty, 'pig', groupSize); }
+                else if (bio === 'STEPPE' || bio === 'SWAMP') { if (rand < 0.15) spawnServerAnimal(stx, sty, 'wolf', groupSize); else if (rand >= 0.2 && rand < 0.6) spawnServerAnimal(stx, sty, 'sheep', groupSize); else if (rand >= 0.6) spawnServerAnimal(stx, sty, 'deer', groupSize); }
             }
         }
     }
@@ -255,4 +310,5 @@ setInterval(() => {
 }, 100);
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Сервер запущен на ${PORT}`));
+// Привязка ко всем интерфейсам: работают одновременно LAN, VPN (Hamachi/Radmin) и прямой IP
+server.listen(PORT, '0.0.0.0', () => console.log(`Сервер запущен на 0.0.0.0:${PORT} (пароль: ${getServerConfig().password !== null ? 'вкл' : 'выкл'}, лимит: ${getServerConfig().maxPlayers} игроков)`));
