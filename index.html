@@ -585,7 +585,7 @@ updatedAnimals.push(serverA);
 animals = updatedAnimals;
 });
 socket.on('animal_killed', (data) => { const idx = animals.findIndex(a => a.id === data.id); if (idx !== -1) animals.splice(idx, 1); });
-socket.on('animal_attack', (data) => { if (data.playerId === socket.id) { let d = calcMobDamage(20); player.health -= d; SoundManager.play('hurt'); let blk = getArmorBlock(); showNotification(`Волк укусил вас! (-${d} HP` + (blk > 0 ? `, броня −${Math.round(blk * 100)}%` : '') + ')'); } });
+socket.on('animal_attack', (data) => { if (data.playerId === socket.id) { let base = (typeof data.damage === 'number' && data.damage > 0) ? data.damage : 20; let d = calcMobDamage(base); player.health -= d; SoundManager.play('hurt'); let blk = getArmorBlock(); showNotification((data.animalType === 'spider' ? 'Паук укусил вас!' : 'Волк укусил вас!') + ` (-${d} HP` + (blk > 0 ? `, броня −${Math.round(blk * 100)}%` : '') + ')'); } });
 }
 function launchGameViaNativeEngine() { const mp = document.getElementById("menuMultiplayerPanel"); if (mp) mp.style.display = "none"; const sip = document.getElementById("menuServerInfoPanel"); if (sip) sip.style.display = "none"; stopServerStatusTimer(); const sb = document.getElementById("startBtn"); if (sb) sb.click(); showNotification("Успешное подключение к серверу!"); }
 // Сетевая синхронизация состояния игрока (включая счётчик взмаха)
@@ -689,6 +689,10 @@ worldModifications.set(key, value);
 registerMachine(key, value);
 if (broadcast && isMultiplayerMode && !isIncomingSync && socket) socket.emit('tile_modify', { key: key, value: value });
 }
+// Мультиплеер: сообщить серверу о впервые сгенерированном тайле.
+// Сервер запомнит объект тайла (для дропа при добыче) и ОДИН раз
+// сгенерирует напольный лут (палки/камни/яблоки/картофель) — как в одиночке.
+function syncTileGenerated(key, feature) { if (isMultiplayerMode && socket && !isIncomingSync) socket.emit('tile_generated', { key: key, feature: feature }); }
 let floorItems = []; let animals = []; let projectiles = [];
 let particles = []; let tileShakes = new Map(); let pickupAnims = [];
 // Анимация взмаха предмета в руке
@@ -727,7 +731,7 @@ return f;
 }
 }
 let rand = MathNoise2D(tx, ty); let feature = null;
-if (dim === 'cave') { if (rand < 0.05) feature = { type: 'iron_ore', health: 24 }; else if (rand < 0.11) feature = { type: 'copper_ore', health: 18 }; else if (rand < 0.17) feature = { type: 'tin_ore', health: 18 }; else if (rand < 0.19) feature = { type: 'sulfur_ore', health: 18 }; else if (rand < 0.24) feature = { type: 'coal_ore', health: 12 }; else if (rand < 0.38) feature = { type: 'stone', health: 12 }; else if (rand < 0.3965 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'rock', 1); setTileFeature(key, feature, false); return feature; }
+if (dim === 'cave') { if (rand < 0.05) feature = { type: 'iron_ore', health: 24 }; else if (rand < 0.11) feature = { type: 'copper_ore', health: 18 }; else if (rand < 0.17) feature = { type: 'tin_ore', health: 18 }; else if (rand < 0.19) feature = { type: 'sulfur_ore', health: 18 }; else if (rand < 0.24) feature = { type: 'coal_ore', health: 12 }; else if (rand < 0.38) feature = { type: 'stone', health: 12 }; else if (rand < 0.3965 && !isMultiplayerMode) spawnFloorItem(tx * TILE_SIZE + 32, ty * TILE_SIZE + 32, 'rock', 1); setTileFeature(key, feature, false); syncTileGenerated(key, feature); return feature; }
 // --- Поверхностные объекты по биомам ---
 if (biome === BIOMES.SEA) { if (rand < 0.045) feature = { type: 'seaweed_plant', health: 1 }; }
 else if (biome === BIOMES.SHALLOW_SEA) { if (rand < 0.075) feature = { type: 'seaweed_plant', health: 1 }; } // отмели богаче водорослями
@@ -773,7 +777,7 @@ if (geo === WorldGen.G_MAG) { if (rand > 0.20 && rand < 0.228) feature = { type:
 else if (geo === WorldGen.G_SED) { if (rand > 0.20 && rand < 0.225) feature = { type: 'coal_ore', health: 12 }; }
 else if (geo === WorldGen.G_INT) { if (rand > 0.20 && rand < 0.220) feature = { type: 'tin_ore', health: 18 }; }
 }
-setTileFeature(key, feature, false); return feature;
+setTileFeature(key, feature, false); syncTileGenerated(key, feature); return feature;
 }
 function spawnFloorItem(wx, wy, name, count) { floorItems.push({ x: wx, y: wy, name: name, count: count, id: Math.random().toString(36).substr(2, 9), dim: player.currentDimension }); }
 player.currentDimension = 'surface'; if (!isMultiplayerMode) { spawnFloorItem(40, 40, 'stick', 2); spawnFloorItem(-80, 60, 'rock', 2); spawnFloorItem(60, -40, 'apple', 2); }
@@ -926,7 +930,16 @@ if ((item.dim || 'surface') !== player.currentDimension) continue;
 let pDist = Math.hypot(player.x - item.x, player.y - item.y);
 let mDist = Math.hypot(item.x - mx, item.y - my);
 if (pDist < player.collectRadius && mDist < 24) {
-if (isMultiplayerMode && socket) { socket.emit('pickup_item', item.id); }
+if (isMultiplayerMode && socket) {
+// Проверяем место в инвентаре ДО запроса: сервер удаляет предмет сразу,
+// и при полном инвентаре он был бы потерян
+let isToolItem = item.name.toLowerCase().includes('axe') || item.name.toLowerCase().includes('pickaxe') || item.name.toLowerCase().includes('shovel') || item.name.toLowerCase().includes('spear') || item.name.toLowerCase().includes('knife') || item.name.toLowerCase().includes('bow') || item.name.toLowerCase().includes('musket') || item.name.toLowerCase().includes('spindle');
+let canTake = false;
+for (let s = 0; s < hotbar.length && !canTake; s++) { if (!hotbar[s]) canTake = true; else if (!isToolItem && hotbar[s].name === item.name) canTake = true; }
+for (let s = 0; s < inventory.length && !canTake; s++) { if (!inventory[s]) canTake = true; else if (!isToolItem && inventory[s].name === item.name) canTake = true; }
+if (!canTake) { SoundManager.play('error'); showNotification("Инвентарь полон!"); return; }
+socket.emit('pickup_item', item.id);
+}
 else {
 let collected = addItemToInventory(item.name, item.count);
 if (collected) { SoundManager.play('pickup'); showNotification(`Подобрано: ${item.name.toUpperCase()} (x${item.count})`); startPickupAnim(item.name, item.x, item.y); floorItems.splice(i, 1); }
@@ -1233,7 +1246,27 @@ a.angle = Math.atan2(ny, nx);
 }
 }
 for (let i = projectiles.length - 1; i >= 0; i--) { let p = projectiles[i]; if ((p.dim || 'surface') !== player.currentDimension) continue; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; let hit = false; for(let j = animals.length - 1; j >= 0; j--) { let a = animals[j]; if ((a.dim || 'surface') !== p.dim) continue; if(Math.hypot(a.x - p.x, a.y - p.y) < 20) { if (isMultiplayerMode) { socket.emit('damage_animal', { id: a.id, damage: p.damage }); showNotification(`Попадание в ${a.type.toUpperCase()}!`); } else { a.health -= p.damage; if (a.health <= 0) { let drops = []; if (a.type === 'pig') { drops.push({ name: 'hide', count: 1 }); drops.push({ name: 'meat', count: Math.floor(Math.random() * 3) + 1 }); if (Math.random() < 0.5) drops.push({ name: 'fat', count: 1 }); } else if (a.type === 'sheep') { drops.push({ name: 'hide', count: 1 }); drops.push({ name: 'meat', count: Math.floor(Math.random() * 2) + 1 }); drops.push({ name: 'wool', count: 1 }); } else if (a.type === 'deer') { drops.push({ name: 'hide', count: Math.floor(Math.random() * 2) + 1 }); drops.push({ name: 'meat', count: Math.floor(Math.random() * 3) + 2 }); drops.push({ name: 'sinew', count: 1 }); } else if (a.type === 'wolf') { drops.push({ name: 'hide', count: 1 }); } else if (a.type === 'spider') { drops.push({ name: 'sinew', count: 1 }); } drops.forEach(d => spawnFloorItem(a.x, a.y, d.name, d.count)); player.score += 30; animals.splice(j, 1); SoundManager.play('animal_death'); showNotification(`Убито: ${a.type.toUpperCase()}!`); } else { showNotification(`Попадание в ${a.type.toUpperCase()}!`); a.fleeTime = 5; a.state = 'flee'; } } hit = true; break; } }
-if(!hit) { let tx = Math.floor(p.x / TILE_SIZE); let ty = Math.floor(p.y / TILE_SIZE); let feat = worldModifications.get(getTileKey(tx, ty, p.dim)); if (feat && ['tree', 'stone', 'placed_log', 'door', 'brick_wall', 'furnace', 'brick_furnace', 'copper_ore', 'tin_ore', 'iron_ore', 'sulfur_ore', 'coal_ore'].includes(feat.type)) hit = true; } if (hit || p.life <= 0) projectiles.splice(i, 1); }
+if(!hit) { let tx = Math.floor(p.x / TILE_SIZE); let ty = Math.floor(p.y / TILE_SIZE); let pKey = getTileKey(tx, ty, p.dim); let feat = worldModifications.get(pKey);
+// СТРЕЛЫ/ПУЛИ ПОВРЕЖДАЮТ постройки игрока (двери, стены, печи, сундуки, станки...).
+// Как и оружие в ближнем бою: разрушение БЕЗ дропа, уничтоженный сундук высыпает содержимое.
+if (feat && PLAYER_OBJECT_TYPES.includes(feat.type)) {
+normalizeObjectHp(feat);
+feat.health -= p.damage;
+addTileShake(tx, ty, p.dim);
+spawnHitParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, feat.type);
+if (feat.health <= 0) {
+spawnBreakParticles(tx*TILE_SIZE+32, ty*TILE_SIZE+32, feat.type);
+SoundManager.play((feat.type === 'brick_wall' || feat.type === 'furnace' || feat.type === 'brick_furnace') ? 'stone_break' : 'tree_break');
+if (feat.type === 'chest' && !isMultiplayerMode) { (feat.itemSlots || []).forEach(chs => { if (chs) spawnFloorItem(tx*TILE_SIZE + 32, ty*TILE_SIZE + 32, chs.name.toLowerCase(), chs.count); }); }
+worldModifications.set(pKey, null);
+registerMachine(pKey, null);
+if (isMultiplayerMode && !isIncomingSync && socket) socket.emit('tile_modify', { key: pKey, value: null, noDrop: true });
+showNotification("Постройка разрушена выстрелом — БЕЗ ДРОПА!");
+} else { showNotification(`Попадание по постройке: -${p.damage} HP (осталось ${feat.health})`); }
+hit = true;
+}
+// Природные объекты (дерево/камень/руда) не повреждаются стрелами — просто блокируют
+else if (feat && ['tree', 'stone', 'copper_ore', 'tin_ore', 'iron_ore', 'sulfur_ore', 'coal_ore'].includes(feat.type)) hit = true; } if (hit || p.life <= 0) projectiles.splice(i, 1); }
 let fp = document.getElementById('furnaceMenu'); let bfp = document.getElementById('brickFurnaceMenu'); let lp = document.getElementById('loomMenu'); let cp = document.getElementById('chestMenu');
 let ff = false; let fbf = false; let fl = false; let fch = false; let pTx = Math.floor(player.x / TILE_SIZE); let pTy = Math.floor(player.y / TILE_SIZE);
 // ОПТИМИЗАЦИЯ: обходим только зарегистрированные механизмы, а не всю карту мира
